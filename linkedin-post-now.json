@@ -1,8 +1,7 @@
 {
-  "id": "2026-11-28-image",
+  "id": "2026-11-28-reel",
   "date": "2026-11-28",
   "approved": true,
-  "kind": "image",
-  "requested_at": "2026-11-28T12:30:00+05:00",
-  "note": "Explicit user request to publish missed Nov 28 LinkedIn noon image immediately; do not duplicate."
+  "kind": "reel",
+  "note": "Explicit user authorization for overdue approved LinkedIn Reel; no duplicate."
 }
