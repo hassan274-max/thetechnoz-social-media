@@ -198,3 +198,4 @@ jobs:
           if ! gh issue list --state all --limit 100 --json title --jq '.[].title' | grep -Fxq "$TITLE"; then
             gh issue create --title "$TITLE" --body "The TheTechnoz 18:00 PKT YouTube publisher failed. If the ledger says attempted, do NOT blindly retry: first verify YouTube Studio for an already uploaded video. Once confirmed, reconcile the log before re-trying. Run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           fi
+# Authorized missed-slot recovery check: 2026-11-28 PKT.
