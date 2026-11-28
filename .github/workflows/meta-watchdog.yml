@@ -67,3 +67,4 @@ jobs:
       - name: Fail run if any published-state check remains unresolved
         if: steps.image.outcome == 'failure' || steps.reel.outcome == 'failure' || steps.verify.outcome == 'failure'
         run: exit 1
+# Authorized missed-slot recovery check: 2026-11-28 PKT.
