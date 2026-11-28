@@ -61,8 +61,9 @@ def main():
         print("Scheduled slot not yet due; no upload");return
     key=day+"-"+args.slot
     if args.now:
+        if now<planned:raise RuntimeError("Immediate recovery is not yet due")
         marker=json.loads((ROOT/"linkedin-post-now.json").read_text())
-        if args.slot!="image" or marker.get("id")!=key or marker.get("date")!=day or marker.get("approved") is not True:
+        if marker.get("kind")!=args.slot or marker.get("id")!=key or marker.get("date")!=day or marker.get("approved") is not True:
             raise RuntimeError("Immediate publishing not explicitly authorized for this item")
     meta=json.loads(META.read_text())["posts"]
     matches=[p for p in meta if p.get("id")==key and p.get("kind")==args.slot]
