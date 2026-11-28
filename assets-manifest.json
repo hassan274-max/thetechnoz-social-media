@@ -44,6 +44,12 @@
       "status": "published",
       "published_at": "2026-11-28T07:17:29.820999Z",
       "delete_after": "2026-12-01T07:17:29.820999Z"
+    },
+    {
+      "path": "assets/reel-2026-11-28.mp4",
+      "status": "published",
+      "published_at": "2026-11-28T21:43:33.313744Z",
+      "delete_after": "2026-12-01T21:43:33.313744Z"
     }
   ]
 }
