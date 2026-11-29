@@ -122,6 +122,22 @@
         "facebook",
         "instagram"
       ]
+    },
+    {
+      "id": "2026-11-29-reel",
+      "kind": "reel",
+      "scheduled_at": "2026-11-29T14:00:00Z",
+      "video_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/reel-2026-11-29.mp4",
+      "image_url": null,
+      "path": "assets/reel-2026-11-29.mp4",
+      "caption": "Agents Need Stop Conditions\n\nWhat stops an AI agent from looping forever?\n\nAn agent can repeatedly call external tools. Set time, cost and step limits. Stop safely when a check fails.\n\nEvery autonomous agent needs a stopping rule.\n\nDoes your agent know when to ask a human?\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #AIAgents #ArtificialIntelligence #LLM #MachineLearning",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ],
+      "creative_version": "animated-educational-v2",
+      "editorial_id": "short-2026-11-29",
+      "topic_category": "AI"
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
