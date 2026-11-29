@@ -4,6 +4,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -104,6 +105,10 @@ def main():
     caption=post["text"].strip()
     if not 200<=len(caption)<=3000:raise RuntimeError("Advanced copy length invalid")
     if len(post.get("cards",[]))!=4 or post["palette"] not in PALETTES:raise RuntimeError("Design data invalid")
+    # A prior queued workflow may have already committed a claim after checkout.
+    # Refresh before any attempt so duplicate manual and scheduled runs fail closed.
+    if not args.dry_run:
+        subprocess.run(["git","pull","--ff-only","origin","main"],cwd=ROOT,check=True)
     ledger=json.loads(LEDGER.read_text())
     if key in ledger.get("posts",{}):
         print("Advanced item already attempted/published; never retry: "+key)
