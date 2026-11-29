@@ -23,6 +23,14 @@
         "kind": "image",
         "at": "2026-11-29T16:08:33.543557+00:00"
       }
+    },
+    "advanced-2026-11-29-image": {
+      "personal": {
+        "status": "attempted",
+        "kind": "image",
+        "at": "2026-11-29T18:45:21.234929+00:00",
+        "editorial": "advanced"
+      }
     }
   }
 }
