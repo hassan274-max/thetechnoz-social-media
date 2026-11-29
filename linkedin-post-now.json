@@ -4,5 +4,6 @@
   "kind": "image",
   "approved": true,
   "editorial": "advanced-research",
-  "note": "Explicit user request to publish one original advanced technical AI research infographic immediately; separate from the already published normal image slot; never retry an attempted or published item."
+  "note": "Explicit user request to publish one original advanced technical AI research infographic immediately; separate from the already published normal image slot; never retry an attempted or published item.",
+  "trigger_revision": "approved-advanced-retry-after-marker-detection-fix"
 }
