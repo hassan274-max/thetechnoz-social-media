@@ -1,7 +1,7 @@
 {
-  "id": "2026-11-28-reel",
-  "date": "2026-11-28",
+  "id": "2026-11-29-image",
+  "date": "2026-11-29",
   "approved": true,
-  "kind": "reel",
-  "note": "Explicit user authorization for overdue approved LinkedIn Reel; no duplicate."
+  "kind": "image",
+  "note": "Authorized overdue scheduled image recovery; existing prepared daily asset only."
 }
