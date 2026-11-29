@@ -36,7 +36,6 @@ jobs:
       LINKEDIN_DIRECT_ENABLED: ${{ vars.LINKEDIN_DIRECT_ENABLED }}
       LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
       EVENT_NAME: ${{ github.event_name }}
-      MARKER_CHANGED: ${{ contains(toJSON(github.event.head_commit.modified), 'linkedin-post-now.json') || contains(toJSON(github.event.head_commit.added), 'linkedin-post-now.json') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +63,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "$EVENT_NAME" = "push" ] && [ "$MARKER_CHANGED" = "true" ] && python -c 'import json,datetime; from pathlib import Path; p=json.loads(Path("linkedin-post-now.json").read_text()); d=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).date().isoformat(); assert p.get("approved") is True and p.get("date")==d and p.get("kind")=="image" and p.get("id")=="advanced-"+d+"-image"'; then
+          if [ "$EVENT_NAME" = "push" ] && git show --pretty=format: --name-only HEAD | grep -Fxq 'linkedin-post-now.json' && python -c 'import json,datetime; from pathlib import Path; p=json.loads(Path("linkedin-post-now.json").read_text()); d=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).date().isoformat(); assert p.get("approved") is True and p.get("date")==d and p.get("kind")=="image" and p.get("id")=="advanced-"+d+"-image"'; then
             echo "Explicit one-time approved advanced LinkedIn image"
             python scripts/linkedin_advanced_publish.py --now
           elif [ "$EVENT_NAME" = "schedule" ] && [ "$SLOT" = "image" ]; then
