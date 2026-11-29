@@ -50,6 +50,12 @@
       "status": "published",
       "published_at": "2026-11-28T21:43:33.313744Z",
       "delete_after": "2026-12-01T21:43:33.313744Z"
+    },
+    {
+      "path": "assets/daily-2026-11-29.png",
+      "status": "published",
+      "published_at": "2026-11-29T15:25:54.139471Z",
+      "delete_after": "2026-12-02T15:25:54.139471Z"
     }
   ]
 }
