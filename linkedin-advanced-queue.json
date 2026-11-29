@@ -1,0 +1,157 @@
+{
+  "description": "Advanced LinkedIn-only technical editorial program. Approved dated captions and original infographic design fields; never reuse Meta image/copy. No fabricated measurements.",
+  "posts": [
+    {
+      "date": "2026-11-29",
+      "theme": "Reasoning Systems",
+      "headline": "MORE TOKENS ≠ BETTER REASONING",
+      "subhead": "Test-time compute is a search problem—not a token-count contest.",
+      "cards": [
+        "Adaptive compute budgets",
+        "Candidate diversity",
+        "Verifier calibration",
+        "Marginal-gain stopping"
+      ],
+      "takeaway": "Optimize verified quality per unit of inference cost.",
+      "palette": "wine",
+      "text": "More reasoning tokens do not automatically make an LLM more accurate.\n\nTest-time scaling is valuable when extra computation is allocated to the right problems—and when the system can reliably distinguish better candidate answers from worse ones.\n\nFour engineering choices matter:\n\n1. Adaptive compute allocation: route simple prompts through shorter reasoning paths and reserve additional search for genuinely hard cases.\n\n2. Candidate diversity: best-of-N helps only when samples explore meaningfully different solutions. Correlated errors can survive additional sampling.\n\n3. Verifier calibration: an outcome or process verifier needs independent evaluation; a confident but miscalibrated judge can amplify mistakes.\n\n4. Stopping criteria: stop expanding the search when the expected quality gain is smaller than added latency and inference cost.\n\nThe practical objective is not maximum tokens. It is the best *verified* outcome under a latency and cost budget.\n\nHow would you measure marginal reasoning quality per extra 1,000 tokens in production?\n\n#ReasoningModels #TestTimeCompute #LLMInference #AIEngineering #TheTechnozSolutions",
+      "id": "advanced-2026-11-29-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-11-29T12:00:00+05:00"
+    },
+    {
+      "date": "2026-11-30",
+      "theme": "Inference Systems",
+      "headline": "YOUR KV CACHE IS A SYSTEMS PROBLEM",
+      "subhead": "Throughput collapses when attention memory becomes the bottleneck.",
+      "cards": [
+        "Paged KV allocation",
+        "Prefix cache reuse",
+        "Continuous batching",
+        "Latency SLOs"
+      ],
+      "takeaway": "Measure tokens/sec alongside p95 time-to-first-token.",
+      "palette": "ivory",
+      "text": "LLM serving performance is often constrained by memory management before raw FLOPs.\n\nLong contexts expand the KV-cache footprint. Under concurrent traffic, poor cache allocation fragments GPU memory and reduces effective batch capacity.\n\nFour techniques deserve engineering attention:\n\n• Paged KV caching decouples logical sequences from contiguous physical allocation.\n• Prefix caching can reuse common prompt prefixes—but cache-hit rates depend on real traffic distributions.\n• Continuous batching admits requests between decode steps to improve utilization.\n• Quantization can reduce memory pressure, but accuracy and latency effects must be measured end-to-end.\n\nBenchmark throughput, p95 latency, time-to-first-token and cost per output token together. A higher tokens/second figure is not necessarily a better user experience.\n\nWhich metric exposes your inference bottleneck first?\n\n#LLMInference #KVCaching #ContinuousBatching #MLOps #AIEngineering",
+      "id": "advanced-2026-11-30-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-11-30T12:00:00+05:00"
+    },
+    {
+      "date": "2026-12-01",
+      "theme": "Multimodal Systems",
+      "headline": "MULTIMODAL GROUNDING IS NOT CAPTIONING",
+      "subhead": "Fluent descriptions can still fail spatial and temporal evidence checks.",
+      "cards": [
+        "Cross-modal alignment",
+        "Spatial grounding",
+        "Temporal consistency",
+        "Uncertainty tracking"
+      ],
+      "takeaway": "Score claims against visual evidence, not language fluency.",
+      "palette": "forest",
+      "text": "A vision-language model that describes a scene fluently is not necessarily grounded in it.\n\nA serious multimodal evaluation should distinguish:\n\n1. Cross-modal alignment: does the response reference the correct image regions or video intervals?\n2. Spatial grounding: are object locations, relations and counts consistent with the pixels?\n3. Temporal consistency: do video claims preserve event order across frames?\n4. Uncertainty calibration: does the model abstain when visual evidence is insufficient?\n\nIn production, evaluate region-level and temporal claims—not just a single global answer score. Human-readable explanations are useful, but they are not proof of grounding.\n\nWhat failure mode would you test first in a multimodal assistant?\n\n#MultimodalAI #VisionLanguageModels #Grounding #AIEvaluation",
+      "id": "advanced-2026-12-01-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-12-01T12:00:00+05:00"
+    },
+    {
+      "date": "2026-12-02",
+      "theme": "Model Adaptation",
+      "headline": "DPO VS GRPO: DIFFERENT SIGNALS",
+      "subhead": "Preference optimization and online policy improvement solve different training problems.",
+      "cards": [
+        "Preference pairs",
+        "Reward specification",
+        "Sampling variance",
+        "Evaluation drift"
+      ],
+      "takeaway": "Training objective choice should follow feedback quality.",
+      "palette": "graphite",
+      "text": "Fine-tuning an LLM is not a single recipe. The right objective depends on what feedback you can reliably collect.\n\nDPO optimizes relative preference comparisons against a reference policy; it can be attractive when you have well-curated chosen/rejected examples.\n\nGRPO-style online reinforcement learning estimates relative advantages from groups of sampled outputs and depends heavily on reward quality, sampling and stability controls.\n\nBefore choosing either method, ask:\n\n• Is the feedback preference-based, verifiable, or proxy-derived?\n• Can we detect reward hacking and preference-model shortcuts?\n• How will we measure distribution shift beyond training benchmarks?\n• What are the compute and operational costs of online rollouts?\n\nOptimization is only as useful as the signal it optimizes.\n\n#LLMFineTuning #DPO #GRPO #PostTraining #AIResearch",
+      "id": "advanced-2026-12-02-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-12-02T12:00:00+05:00"
+    },
+    {
+      "date": "2026-12-03",
+      "theme": "Agentic Systems",
+      "headline": "MULTI-AGENT SYSTEMS NEED TRANSACTIONS",
+      "subhead": "Shared-state coordination failures can erase the benefits of specialization.",
+      "cards": [
+        "Ownership of state",
+        "Idempotent actions",
+        "Conflict detection",
+        "Recovery semantics"
+      ],
+      "takeaway": "Treat agent handoffs like distributed-system boundaries.",
+      "palette": "copper",
+      "text": "Adding agents can increase parallelism—and create distributed-systems failure modes.\n\nWhen multiple agents write to shared tools or records, failures look familiar: duplicate side effects, stale reads, lost updates and ambiguous ownership.\n\nAn engineering-grade orchestration layer needs:\n\n• Explicit state ownership per task or resource.\n• Idempotency keys for externally visible actions.\n• Conflict detection when concurrent decisions touch the same object.\n• Compensating actions or human escalation for partially completed workflows.\n\nA clever coordinator prompt cannot replace transactional safeguards.\n\nHow are you enforcing exactly-once *business effects* when an agent retries a tool call?\n\n#MultiAgentSystems #AgenticAI #DistributedSystems #AIEngineering",
+      "id": "advanced-2026-12-03-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-12-03T12:00:00+05:00"
+    },
+    {
+      "date": "2026-12-04",
+      "theme": "Retrieval Systems",
+      "headline": "GRAPH RAG IS NOT A UNIVERSAL UPGRADE",
+      "subhead": "Graph structure helps only when queries depend on relational traversal.",
+      "cards": [
+        "Query decomposition",
+        "Entity resolution",
+        "Graph traversal",
+        "Evidence attribution"
+      ],
+      "takeaway": "Choose retrieval structure from the query distribution.",
+      "palette": "olive",
+      "text": "GraphRAG is not automatically superior to dense retrieval.\n\nIts value depends on whether the task requires connecting entities, traversing relations and resolving multi-hop evidence.\n\nFor operational deployment, compare three retrieval modes on the same evaluation set:\n\n1. Dense/hybrid document retrieval for localized evidence.\n2. Graph traversal for relationship-heavy queries.\n3. Query-adaptive routing that chooses the least expensive sufficient retrieval path.\n\nEvaluate retrieval recall, grounded-answer accuracy, citation faithfulness, index maintenance cost and p95 latency. Complex graphs can add overhead without improving simpler questions.\n\nWhen does your task actually need relational reasoning?\n\n#GraphRAG #RAG #KnowledgeGraphs #LLMSystems",
+      "id": "advanced-2026-12-04-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-12-04T12:00:00+05:00"
+    },
+    {
+      "date": "2026-12-05",
+      "theme": "Model Architecture",
+      "headline": "MOE ROUTING CHANGES THE BOTTLENECK",
+      "subhead": "Sparse activation reduces active compute but introduces communication costs.",
+      "cards": [
+        "Expert load balance",
+        "Token dispatch",
+        "All-to-all traffic",
+        "Capacity overflow"
+      ],
+      "takeaway": "Sparse FLOPs do not guarantee low serving latency.",
+      "palette": "plum",
+      "text": "Mixture-of-Experts architectures separate total parameter capacity from the number of parameters activated per token.\n\nThat is powerful—but sparse activation creates a systems challenge: expert routing and communication.\n\nWatch four failure modes:\n\n• Expert imbalance: popular experts become hotspots.\n• Token dispatch overhead: routing may overwhelm theoretical compute savings.\n• Capacity constraints: overflow policies can affect quality.\n• Distributed placement: all-to-all communication introduces latency and bandwidth pressure.\n\nBenchmark end-to-end latency and throughput at realistic concurrency. Activated FLOPs alone are an incomplete measure of efficiency.\n\n#MixtureOfExperts #MoE #LLMArchitecture #DistributedInference",
+      "id": "advanced-2026-12-05-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-12-05T12:00:00+05:00"
+    },
+    {
+      "date": "2026-12-06",
+      "theme": "Agent Evaluation",
+      "headline": "LLM JUDGES NEED CALIBRATION",
+      "subhead": "Agreement with humans is not enough when failure costs are asymmetric.",
+      "cards": [
+        "Judge bias",
+        "Pairwise consistency",
+        "Calibration curves",
+        "Human adjudication"
+      ],
+      "takeaway": "Evaluate the evaluator before trusting its scores.",
+      "palette": "sand",
+      "text": "Using an LLM as a judge can accelerate evaluation, but it also creates a second model whose errors must be measured.\n\nA credible evaluation harness should test:\n\n• Position and verbosity bias in pairwise judgments.\n• Consistency under prompt paraphrases and order swaps.\n• Calibration against human adjudication on difficult and high-cost cases.\n• Sensitivity to domain shift and adversarial or persuasive outputs.\n\nAggregate agreement can conceal serious errors on minority failure cases. Report performance by slice, not just one headline metric.\n\nWhere have you seen a model judge confidently reward the wrong answer?\n\n#LLMEvaluation #AIQuality #ModelCalibration #AIEngineering",
+      "id": "advanced-2026-12-06-image",
+      "kind": "image",
+      "status": "approved",
+      "scheduled_at": "2026-12-06T12:00:00+05:00"
+    }
+  ]
+}
