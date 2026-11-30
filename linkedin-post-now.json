@@ -1,9 +1,7 @@
 {
-  "id": "advanced-2026-11-29-image",
-  "date": "2026-11-29",
+  "id": "advanced-2026-11-30-image",
+  "date": "2026-11-30",
   "kind": "image",
   "approved": true,
-  "editorial": "advanced-research",
-  "note": "Explicit user request to publish one original advanced technical AI research infographic immediately; separate from the already published normal image slot; never retry an attempted or published item.",
-  "trigger_revision": "approved-advanced-retry-after-marker-detection-fix"
+  "note": "Authorized overdue matching-day recovery"
 }
