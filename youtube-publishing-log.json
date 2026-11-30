@@ -22,6 +22,11 @@
       "url": "https://www.youtube.com/watch?v=B55hGjsBda4",
       "published_at": "2026-11-29T13:46:51.024701+00:00",
       "channel_id": "UCIwmarXnoB7vvssN9OxEeDA"
+    },
+    "short-2026-11-30": {
+      "status": "attempted",
+      "claimed_at": "2026-11-30T13:45:51.788692+00:00",
+      "note": "Check Studio before any retry if outcome is uncertain"
     }
   }
 }
