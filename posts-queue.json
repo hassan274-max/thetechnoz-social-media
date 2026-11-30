@@ -182,6 +182,22 @@
         "facebook",
         "instagram"
       ]
+    },
+    {
+      "id": "2026-12-02-reel",
+      "kind": "reel",
+      "scheduled_at": "2026-12-02T14:00:00Z",
+      "video_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/reel-2026-12-02.mp4",
+      "image_url": null,
+      "path": "assets/reel-2026-12-02.mp4",
+      "caption": "Search Terms Beat Target Keywords\n\nWhat is more useful than a PPC target keyword?\n\nThe target defines an advertising rule. The search term shows what shoppers entered. Analyze intent before changing bids or negatives.\n\nOptimize the traffic that actually arrived.\n\nAre your real search terms matching intent?\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #AmazonSEO #AmazonPPC #AmazonAdvertising #AmazonPrivateLabel",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ],
+      "creative_version": "animated-educational-v2",
+      "editorial_id": "short-2026-12-02",
+      "topic_category": "Amazon"
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
