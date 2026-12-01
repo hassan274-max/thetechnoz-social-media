@@ -4,10 +4,11 @@
   "assets": [
     {
       "path": "thetechnoz-introduction.png",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-11-26T00:00:00Z",
       "delete_after": "2026-12-01T00:00:00Z",
-      "notes": "Facebook introduction published 2026-11-26. Publication timestamp is date-only/conservative; deletion deliberately deferred until December 1."
+      "notes": "Facebook introduction published 2026-11-26. Publication timestamp is date-only/conservative; deletion deliberately deferred until December 1.",
+      "cleaned_at": "2026-12-01T18:20:46.351416+00:00"
     },
     {
       "path": "assets/ai-automation-20261126.png",
@@ -39,15 +40,17 @@
     },
     {
       "path": "assets/reel-2026-11-27.mp4",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-11-27T14:16:42.644192Z",
-      "delete_after": "2026-11-30T14:16:42.644192Z"
+      "delete_after": "2026-11-30T14:16:42.644192Z",
+      "cleaned_at": "2026-12-01T18:20:46.351416+00:00"
     },
     {
       "path": "assets/daily-2026-11-28.png",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-11-28T07:17:29.820999Z",
-      "delete_after": "2026-12-01T07:17:29.820999Z"
+      "delete_after": "2026-12-01T07:17:29.820999Z",
+      "cleaned_at": "2026-12-01T18:20:46.351416+00:00"
     },
     {
       "path": "assets/reel-2026-11-28.mp4",
