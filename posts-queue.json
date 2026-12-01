@@ -212,6 +212,20 @@
         "facebook",
         "instagram"
       ]
+    },
+    {
+      "id": "2026-12-03-image",
+      "kind": "image",
+      "scheduled_at": "2026-12-03T06:00:00Z",
+      "image_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/daily-2026-12-03.png",
+      "video_url": null,
+      "path": "assets/daily-2026-12-03.png",
+      "caption": "CHECK THE SEARCH TERMS\n\nA keyword can look relevant but send low-quality traffic. Review actual search terms before deciding which bids to raise or reduce.\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #AmazonSEO #AmazonPPC #AmazonPrivateLabel #Ecommerce",
+      "topic_category": "Amazon PL",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ]
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
