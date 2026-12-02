@@ -54,21 +54,24 @@
     },
     {
       "path": "assets/reel-2026-11-28.mp4",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-11-28T21:43:33.313744Z",
-      "delete_after": "2026-12-01T21:43:33.313744Z"
+      "delete_after": "2026-12-01T21:43:33.313744Z",
+      "cleaned_at": "2026-12-02T23:36:04.500102+00:00"
     },
     {
       "path": "assets/daily-2026-11-29.png",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-11-29T15:25:54.139471Z",
-      "delete_after": "2026-12-02T15:25:54.139471Z"
+      "delete_after": "2026-12-02T15:25:54.139471Z",
+      "cleaned_at": "2026-12-02T23:36:04.500102+00:00"
     },
     {
       "path": "assets/reel-2026-11-29.mp4",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-11-29T15:32:26.446058Z",
-      "delete_after": "2026-12-02T15:32:26.446058Z"
+      "delete_after": "2026-12-02T15:32:26.446058Z",
+      "cleaned_at": "2026-12-02T23:36:04.500102+00:00"
     },
     {
       "path": "assets/daily-2026-11-30.png",
