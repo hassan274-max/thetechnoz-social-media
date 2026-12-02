@@ -1,4 +1,4 @@
-name: Direct LinkedIn — advanced research image and evening reel
+name: Direct LinkedIn — approved AI and Amazon images
 on:
   push:
     branches: [main]
@@ -12,8 +12,8 @@ on:
   schedule:
     - cron: "7,17,37 7 * * *"  # 12:07 / 12:17 / 12:37 PKT, image recovery
     - cron: "7 8 * * *"       # 13:07 PKT, image backup
-    - cron: "7,17,37 14 * * *" # 19:07 / 19:17 / 19:37 PKT, reel recovery
-    - cron: "7 15 * * *"      # 20:07 PKT, reel backup
+    - cron: "7,17,37 14 * * *" # 19:07 / 19:17 / 19:37 PKT, Amazon image recovery
+    - cron: "7 15 * * *"      # 20:07 PKT, Amazon image backup
   workflow_dispatch:
     inputs:
       slot:
@@ -21,7 +21,7 @@ on:
         type: choice
         required: true
         default: image
-        options: [image, reel]
+        options: [image, amazon]
 permissions:
   contents: write
   issues: write
@@ -58,7 +58,7 @@ jobs:
           PY
       - name: Publish scheduled media, or validate manual run
         env:
-          SLOT: ${{ github.event_name == 'schedule' && (github.event.schedule == '7,17,37 7 * * *' || github.event.schedule == '7 8 * * *') && 'image' || github.event_name == 'schedule' && 'reel' || inputs.slot || 'image' }}
+          SLOT: ${{ github.event_name == 'schedule' && (github.event.schedule == '7,17,37 7 * * *' || github.event.schedule == '7 8 * * *') && 'image' || github.event_name == 'schedule' && 'amazon' || inputs.slot || 'image' }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -67,11 +67,11 @@ jobs:
             echo "Explicit one-time approved advanced LinkedIn image"
             python scripts/linkedin_advanced_publish.py --now
           elif [ "$EVENT_NAME" = "schedule" ] && [ "$SLOT" = "image" ]; then
-            echo "Scheduled advanced original technical infographic (no Meta fallback)"
+            echo "Scheduled approved AI image"
             python scripts/linkedin_advanced_publish.py
           elif [ "$EVENT_NAME" = "schedule" ]; then
-            echo "Scheduled existing approved video Reel"
-            python scripts/linkedin_media_publish.py --slot reel
+            echo "Scheduled approved Amazon image"
+            python scripts/linkedin_advanced_publish.py --slot amazon
           else
             echo "Push/dispatch validation only; no publication"
             python scripts/linkedin_advanced_publish.py --dry-run
@@ -84,5 +84,5 @@ jobs:
           DAY="$(TZ=Asia/Karachi date +%Y-%m-%d)"
           TITLE="Action required: LinkedIn media failed on $DAY"
           if ! gh issue list --state open --limit 100 --json title --jq '.[].title' | grep -Fxq "$TITLE"; then
-            gh issue create --title "$TITLE" --body "LinkedIn image/reel failed. Check prepared assets, approval, OAuth and ledger before any manual retry: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            gh issue create --title "$TITLE" --body "LinkedIn approved image failed. Check prepared assets, approval, OAuth and ledger before any manual retry: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           fi
