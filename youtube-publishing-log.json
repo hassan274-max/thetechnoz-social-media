@@ -31,9 +31,11 @@
       "channel_id": "UCIwmarXnoB7vvssN9OxEeDA"
     },
     "short-2026-12-02": {
-      "status": "attempted",
-      "claimed_at": "2026-12-02T13:16:25.218691+00:00",
-      "note": "Check Studio before any retry if outcome is uncertain"
+      "status": "published",
+      "id": "bqauPWY8oqQ",
+      "url": "https://www.youtube.com/watch?v=bqauPWY8oqQ",
+      "published_at": "2026-12-02T13:16:28.834615+00:00",
+      "channel_id": "UCIwmarXnoB7vvssN9OxEeDA"
     }
   }
 }
