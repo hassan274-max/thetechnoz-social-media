@@ -96,6 +96,12 @@
       "status": "published",
       "published_at": "2026-12-02T12:25:22.075823Z",
       "delete_after": "2026-12-05T12:25:22.075823Z"
+    },
+    {
+      "path": "assets/daily-2026-12-03.png",
+      "status": "published",
+      "published_at": "2026-12-03T06:57:59.241677Z",
+      "delete_after": "2026-12-06T06:57:59.241677Z"
     }
   ]
 }
