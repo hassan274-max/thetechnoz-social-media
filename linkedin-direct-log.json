@@ -50,6 +50,14 @@
         "at": "2026-12-03T08:52:58.406303+00:00",
         "editorial": "approved-png"
       }
+    },
+    "advanced-2026-12-03-amazon": {
+      "personal": {
+        "status": "attempted",
+        "kind": "image",
+        "at": "2026-12-03T16:23:11.347965+00:00",
+        "editorial": "approved-png"
+      }
     }
   }
 }
