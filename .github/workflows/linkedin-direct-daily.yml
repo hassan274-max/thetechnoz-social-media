@@ -63,9 +63,10 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "$EVENT_NAME" = "push" ] && git show --pretty=format: --name-only HEAD | grep -Fxq 'linkedin-post-now.json' && python -c 'import json,datetime; from pathlib import Path; p=json.loads(Path("linkedin-post-now.json").read_text()); d=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).date().isoformat(); assert p.get("approved") is True and p.get("date")==d and p.get("kind")=="image" and p.get("id")=="advanced-"+d+"-image"'; then
+          if [ "$EVENT_NAME" = "push" ] && git show --pretty=format: --name-only HEAD | grep -Fxq 'linkedin-post-now.json' && python -c 'import json,datetime; from pathlib import Path; p=json.loads(Path("linkedin-post-now.json").read_text()); d=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).date().isoformat(); assert p.get("approved") is True and p.get("date")==d and p.get("kind")=="image" and p.get("id") in ("advanced-"+d+"-image","advanced-"+d+"-amazon")'; then
             echo "Explicit one-time approved advanced LinkedIn image"
-            python scripts/linkedin_advanced_publish.py --now
+            RECOVERY_SLOT="$(python -c 'import json; print(json.load(open("linkedin-post-now.json"))["id"].rsplit("-",1)[-1])')"
+            python scripts/linkedin_advanced_publish.py --now --slot "$RECOVERY_SLOT"
           elif [ "$EVENT_NAME" = "schedule" ] && [ "$SLOT" = "image" ]; then
             echo "Scheduled approved AI image"
             python scripts/linkedin_advanced_publish.py
