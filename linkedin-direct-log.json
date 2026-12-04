@@ -62,9 +62,10 @@
     },
     "advanced-2026-12-04-image": {
       "personal": {
-        "status": "attempted",
+        "status": "published",
+        "post_id": "urn:li:share:7534522209302634496",
         "kind": "image",
-        "at": "2026-12-04T07:41:16.704196+00:00",
+        "at": "2026-12-04T07:41:19.577447+00:00",
         "editorial": "approved-png"
       }
     }
