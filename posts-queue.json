@@ -286,6 +286,22 @@
         "facebook",
         "instagram"
       ]
+    },
+    {
+      "id": "2026-12-05-reel",
+      "kind": "reel",
+      "scheduled_at": "2026-12-05T14:00:00Z",
+      "video_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/reel-2026-12-05.mp4",
+      "image_url": null,
+      "path": "assets/reel-2026-12-05.mp4",
+      "caption": "Guardrails Need Tests\n\nIs a system prompt enough to secure an agent?\n\nInstructions alone cannot enforce permissions. Check outputs and restrict tool access. Test adversarial cases and escalation paths.\n\nGuardrails must be tested like software.\n\nWhat happens when a guardrail fails?\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #AIAgents #AIResearch #ArtificialIntelligence #LLM",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ],
+      "creative_version": "animated-educational-v2",
+      "editorial_id": "short-2026-12-05",
+      "topic_category": "AI"
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
