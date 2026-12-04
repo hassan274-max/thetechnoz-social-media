@@ -122,6 +122,12 @@
       "status": "published",
       "published_at": "2026-12-04T14:40:02.564374Z",
       "delete_after": "2026-12-07T14:40:02.564374Z"
+    },
+    {
+      "path": "assets/reel-2026-12-04.mp4",
+      "status": "published",
+      "published_at": "2026-12-04T14:50:40.875979Z",
+      "delete_after": "2026-12-07T14:50:40.875979Z"
     }
   ]
 }
