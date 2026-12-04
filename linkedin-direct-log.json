@@ -71,9 +71,10 @@
     },
     "advanced-2026-12-04-amazon": {
       "personal": {
-        "status": "attempted",
+        "status": "published",
+        "post_id": "urn:li:share:7534629114268344320",
         "kind": "image",
-        "at": "2026-12-04T14:46:04.571411+00:00",
+        "at": "2026-12-04T14:46:07.735528+00:00",
         "editorial": "approved-png"
       }
     }
