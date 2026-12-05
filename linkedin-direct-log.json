@@ -77,6 +77,14 @@
         "at": "2026-12-04T14:46:07.735528+00:00",
         "editorial": "approved-png"
       }
+    },
+    "advanced-2026-12-05-image": {
+      "personal": {
+        "status": "attempted",
+        "kind": "image",
+        "at": "2026-12-05T07:47:10.839220+00:00",
+        "editorial": "approved-png"
+      }
     }
   }
 }
