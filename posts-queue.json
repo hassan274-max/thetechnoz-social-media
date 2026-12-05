@@ -316,6 +316,22 @@
         "facebook",
         "instagram"
       ]
+    },
+    {
+      "id": "2026-12-06-reel",
+      "kind": "reel",
+      "scheduled_at": "2026-12-06T14:00:00Z",
+      "video_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/reel-2026-12-06.mp4",
+      "image_url": null,
+      "path": "assets/reel-2026-12-06.mp4",
+      "caption": "Product Images Affect PPC\n\nCan product images change advertising results?\n\nYour ad brings shoppers to a product page. Images must explain the product clearly. Compare unit conversion after the change.\n\nA listing bottleneck cannot be fixed by bids alone.\n\nWould you improve the page before spending more?\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #AmazonPrivateLabel #AmazonPPC #AmazonAdvertising #ConversionRate",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ],
+      "creative_version": "animated-educational-v2",
+      "editorial_id": "short-2026-12-06",
+      "topic_category": "Amazon"
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
