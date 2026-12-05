@@ -89,9 +89,10 @@
     },
     {
       "path": "assets/daily-2026-12-01.png",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-12-02T02:01:58.732219Z",
-      "delete_after": "2026-12-05T02:01:58.732219Z"
+      "delete_after": "2026-12-05T02:01:58.732219Z",
+      "cleaned_at": "2026-12-05T09:58:11.811913+00:00"
     },
     {
       "path": "assets/daily-2026-12-02.png",
