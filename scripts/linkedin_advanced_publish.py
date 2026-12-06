@@ -37,6 +37,9 @@ def main():
         print("Validated approved PNG posts:",len(approved))
         return
     now=dt.datetime.now(PKT); day=now.date().isoformat()
+    if now.date() >= dt.date(2026, 12, 7):
+        print("Scheduled LinkedIn publishing is handled by TheTechnoz Publisher in Supabase.")
+        return
     key="advanced-"+day+"-"+a.slot
     found=[x for x in queued if x.get("id")==key and x.get("status")=="approved"]
     if len(found)!=1: raise RuntimeError("No uniquely approved post; no fallback")
