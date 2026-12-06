@@ -1,0 +1,45 @@
+name: Connect publishing credentials to Supabase
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: none
+jobs:
+  connect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+      LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+      YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+      YOUTUBE_CLIENT_SECRET_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
+    steps:
+      - name: Verify account identities and securely register credentials
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.parse, urllib.request
+          endpoint = "https://yqwwxblrfeglchhwvxfy.supabase.co/functions/v1/github-connect"
+          query = urllib.parse.urlencode({"audience": endpoint})
+          oidc_req = urllib.request.Request(
+              os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&" + query,
+              headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
+          )
+          keys = ("META_PAGE_ACCESS_TOKEN", "LINKEDIN_ACCESS_TOKEN", "YOUTUBE_TOKEN_JSON", "YOUTUBE_CLIENT_SECRET_JSON")
+          try:
+              with urllib.request.urlopen(oidc_req, timeout=15) as response:
+                  oidc = json.load(response)["value"]
+              body = json.dumps({key: os.environ.get(key, "") for key in keys}).encode()
+              req = urllib.request.Request(endpoint, data=body, headers={
+                  "Authorization": "Bearer " + oidc, "Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as error:
+              raise SystemExit("Connection failed (HTTP %d)" % error.code) from None
+          except Exception:
+              raise SystemExit("Connection failed before account verification") from None
+          platforms = ("facebook", "instagram", "linkedin", "youtube")
+          for platform in platforms:
+              print(platform + ": " + ("connected" if result.get(platform) is True else "connection failed"))
+          if not all(result.get(platform) is True for platform in platforms):
+              raise SystemExit(1)
+          PY
