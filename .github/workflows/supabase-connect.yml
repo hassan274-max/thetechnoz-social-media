@@ -43,6 +43,8 @@ jobs:
           platforms = ("facebook", "instagram", "linkedin", "youtube")
           for platform in platforms:
               print(platform + ": " + ("connected" if result.get(platform) is True else "connection failed"))
+          if result.get('youtubeReason') in ('missing_or_invalid_json', 'credential_fields_mismatch', 'oauth_refresh_request_failed', 'invalid_grant', 'invalid_client', 'unauthorized_client', 'oauth_refresh_rejected', 'channel_lookup_failed', 'channel_mismatch', 'vault_write_failed'):
+              print('YouTube check: ' + result['youtubeReason'])
           if not all(result.get(platform) is True for platform in platforms):
               raise SystemExit(1)
           PY
