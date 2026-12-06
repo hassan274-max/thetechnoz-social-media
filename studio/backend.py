@@ -47,7 +47,7 @@ def utc_now():
 
 
 def settings():
-    keys = ("META_APP_ID", "META_APP_SECRET", "META_REDIRECT_URI", "META_GRAPH_VERSION",
+    keys = ("META_APP_ID", "META_APP_SECRET", "META_REDIRECT_URI", "META_GRAPH_VERSION", "META_LOGIN_CONFIG_ID",
             "STUDIO_TOKEN_KEY", "STUDIO_SUPABASE_URL", "STUDIO_SUPABASE_KEY", "STUDIO_MEDIA_BUCKET")
     return {key: os.getenv(key, "") for key in keys}
 
