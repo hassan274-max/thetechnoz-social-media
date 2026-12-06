@@ -1,11 +1,14 @@
 import argparse
+import base64
+import hashlib
+import json
 import os
 import sqlite3
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from uuid import uuid4
+from urllib.parse import urlencode, urlsplit
 
 import requests
 from cryptography.fernet import Fernet
@@ -23,8 +26,9 @@ CREATE TABLE IF NOT EXISTS posts (
   feedback TEXT NOT NULL DEFAULT '', receipt TEXT, error TEXT
 );
 CREATE INDEX IF NOT EXISTS due_posts ON posts(status, scheduled_at);
-CREATE TABLE IF NOT EXISTS oauth_states (
-  state TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL
+CREATE TABLE IF NOT EXISTS social_connect_states (
+  state TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL,
+  provider TEXT NOT NULL, verifier TEXT NOT NULL
 );
 """
 
@@ -48,8 +52,79 @@ def utc_now():
 
 def settings():
     keys = ("META_APP_ID", "META_APP_SECRET", "META_REDIRECT_URI", "META_GRAPH_VERSION", "META_LOGIN_CONFIG_ID",
-            "STUDIO_TOKEN_KEY", "STUDIO_SUPABASE_URL", "STUDIO_SUPABASE_KEY", "STUDIO_MEDIA_BUCKET")
+            "LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET", "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET",
+            "STUDIO_OAUTH_REDIRECT_URI", "STUDIO_TOKEN_KEY", "STUDIO_SUPABASE_URL", "STUDIO_SUPABASE_KEY", "STUDIO_MEDIA_BUCKET")
     return {key: os.getenv(key, "") for key in keys}
+
+
+OAUTH_PROVIDERS = {
+    "meta": ("META_APP_ID", "META_APP_SECRET", "Facebook and Instagram"),
+    "linkedin": ("LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET", "LinkedIn"),
+    "youtube": ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YouTube"),
+}
+
+
+def redirect_uri(cfg, provider):
+    return (cfg["META_REDIRECT_URI"] if provider == "meta" else "") or cfg["STUDIO_OAUTH_REDIRECT_URI"]
+
+
+def oauth_configured(cfg, provider):
+    client_id, client_secret, _ = OAUTH_PROVIDERS[provider]
+    redirect = urlsplit(redirect_uri(cfg, provider))
+    return bool(cfg[client_id] and cfg[client_secret] and cfg["STUDIO_TOKEN_KEY"] and
+                redirect.scheme == "https" and redirect.hostname and not redirect.fragment and
+                (provider != "meta" or cfg["META_GRAPH_VERSION"]))
+
+
+def authorization_url(cfg, provider, state, verifier):
+    client_id, _, _ = OAUTH_PROVIDERS[provider]
+    params = {"client_id": cfg[client_id], "redirect_uri": redirect_uri(cfg, provider),
+              "state": state, "response_type": "code"}
+    if provider == "meta":
+        url = f'https://www.facebook.com/{cfg["META_GRAPH_VERSION"]}/dialog/oauth'
+        if cfg["META_LOGIN_CONFIG_ID"]:
+            params["config_id"] = cfg["META_LOGIN_CONFIG_ID"]
+        else:
+            params["scope"] = "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish"
+    elif provider == "linkedin":
+        url = "https://www.linkedin.com/oauth/v2/authorization"
+        params["scope"] = "openid profile w_member_social"
+    else:
+        url = "https://accounts.google.com/o/oauth2/v2/auth"
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+        params.update(scope="https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.upload",
+                      access_type="offline", prompt="consent", code_challenge=challenge, code_challenge_method="S256")
+    return f"{url}?{urlencode(params)}"
+
+
+def authorized_accounts(cfg, provider, code, verifier):
+    if provider == "meta":
+        yield from discover_accounts(cfg, code)
+        return
+
+    client_id, client_secret, _ = OAUTH_PROVIDERS[provider]
+    data = {"client_id": cfg[client_id], "client_secret": cfg[client_secret],
+            "redirect_uri": redirect_uri(cfg, provider), "code": code, "grant_type": "authorization_code"}
+    if provider == "linkedin":
+        token_endpoint = "https://www.linkedin.com/oauth/v2/accessToken"
+    else:
+        token_endpoint = "https://oauth2.googleapis.com/token"
+        data["code_verifier"] = verifier
+    credentials = api("POST", token_endpoint, data=data).json()
+    headers = {"Authorization": f'Bearer {credentials["access_token"]}'}
+    if provider == "linkedin":
+        member = api("GET", "https://api.linkedin.com/v2/userinfo", headers=headers).json()
+        if member.get("sub"):
+            yield ("linkedin", member["sub"], member.get("name") or "LinkedIn profile", json.dumps(credentials))
+        return
+
+    if not credentials.get("refresh_token"):
+        raise DeliveryError("Google did not issue offline consent. Reconnect and grant access.")
+    channels = api("GET", "https://www.googleapis.com/youtube/v3/channels", headers=headers,
+                   params={"mine": "true", "part": "snippet", "maxResults": 50}).json()
+    for channel in channels.get("items", []):
+        if channel.get("id"):
+            yield ("youtube", channel["id"], channel["snippet"]["title"], json.dumps(credentials))
 
 
 def api(method, url, **kwargs):
@@ -68,7 +143,7 @@ def graph(cfg, method, path, token=None, **kwargs):
 def discover_accounts(cfg, code):
     credentials = {"client_id": cfg["META_APP_ID"], "client_secret": cfg["META_APP_SECRET"]}
     oauth = graph(cfg, "GET", "oauth/access_token", params={
-        **credentials, "redirect_uri": cfg["META_REDIRECT_URI"], "code": code,
+        **credentials, "redirect_uri": redirect_uri(cfg, "meta"), "code": code,
     })
     extended = graph(cfg, "GET", "oauth/access_token", params={
         **credentials, "grant_type": "fb_exchange_token", "fb_exchange_token": oauth["access_token"],
@@ -132,6 +207,8 @@ def publish(cfg, row, begin_publication):
                        data={"caption": row["caption"], "published": "true"},
                        files={"source": ("poster.jpg", row["media"], "image/jpeg")})
         return result.get("post_id") or result.get("id")
+    if row["platform"] != "instagram":
+        raise DeliveryError("This destination does not support Studio publishing yet.")
     asset = signed_image(cfg, row)
     container = graph(cfg, "POST", f"{target}/media", token,
                       data={"caption": row["caption"], "image_url": asset})["id"]
