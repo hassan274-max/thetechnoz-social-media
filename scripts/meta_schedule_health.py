@@ -7,6 +7,10 @@ Only checks today's target slots, not historical posts.
 import json
 from datetime import datetime,timezone,timedelta,time
 from pathlib import Path
+from publish_meta import supabase_owns_meta
+
+if supabase_owns_meta():
+    raise SystemExit(0)
 PKT=timezone(timedelta(hours=5))
 today=datetime.now(PKT).date()
 now=datetime.now(PKT)
