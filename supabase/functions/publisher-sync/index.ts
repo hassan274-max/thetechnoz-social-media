@@ -39,6 +39,19 @@ async function archive(path:string) {
   if(!put.ok) throw Error("archive_"+put.status);
   return publicUrl;
 }
+function instagramCaption(caption:string, category:string) {
+  const text=caption.trim();
+  const tagLine=text.match(/\n\s*((?:#[A-Za-z0-9_]+\s*)+)$/);
+  const body=tagLine ? text.slice(0,tagLine.index).trimEnd() : text;
+  const family=(category || caption.split("\n")[0]).toLowerCase();
+  const amazon=/amazon|ecommerce/.test(family) ||
+    (!/^(ai|llm|artificial intelligence)$/.test(family) && /amazon|ppc|product listing|tacos|seller central/i.test(body));
+  const mention=amazon
+    ? /\b(amazon ads|amazon advertising|seller central)\b/i.test(body) ? "@amazon" : ""
+    : /\b(openai|chatgpt|gpt-[0-9]|sora)\b/i.test(body) ? "@openai" : "";
+  if(!mention || body.toLowerCase().includes(mention)) return text;
+  return body+"\n\nRelevant platform: "+mention+(tagLine ? "\n\n"+tagLine[1].trim() : "");
+}
 async function sync(item:Entry) {
   const {result,path}=item;
   const published=result?.status==="published" && !!(result.id??result.post_id) && !!(result.published_at??result.at);
@@ -69,7 +82,7 @@ Deno.serve(async req=>{
     for(const post of meta.posts) {
       if(!["image","reel"].includes(post.kind)) continue;
       for(const platform of ["facebook","instagram"]) if(post.platforms.includes(platform))
-        entries.push({...post,platform,result:metaLog.posts[post.id]?.[platform]});
+        entries.push({...post,platform,caption:platform==='instagram'?instagramCaption(post.caption,post.topic_category):post.caption,result:metaLog.posts[post.id]?.[platform]});
     }
     for(const post of linkedin.posts) if(post.status==="approved" && post.kind==="image" && post.path)
       entries.push({...post,platform:"linkedin",caption:post.text,result:linkedinLog.posts[post.id]?.personal});
