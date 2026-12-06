@@ -4,7 +4,6 @@ from pathlib import Path
 from secrets import token_urlsafe
 from sys import path as python_path
 from time import time as epoch
-from urllib.parse import urlencode
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -17,12 +16,14 @@ project_root = str(Path(__file__).resolve().parents[1])
 if project_root not in python_path:
     python_path.insert(0, project_root)
 
-from studio.backend import database, discover_accounts, settings, utc_now
+from studio.backend import (
+    OAUTH_PROVIDERS, authorization_url, authorized_accounts, database, oauth_configured, settings, utc_now,
+)
 
 st.set_page_config(page_title="TheTechnoz Studio", page_icon="◈", layout="wide")
-cfg = settings()
 PKT = ZoneInfo("Asia/Karachi")
-PLATFORMS = {"facebook": "Facebook", "instagram": "Instagram"}
+PLATFORMS = {"facebook": "Facebook", "instagram": "Instagram", "linkedin": "LinkedIn", "youtube": "YouTube"}
+PUBLISHING_PLATFORMS = ("facebook", "instagram")
 PALETTES = {
     "Ink and gold": ("#191C22", "#F9F4E8", "#E8AA62"),
     "Cream and charcoal": ("#F6EBDD", "#232427", "#84392E"),
@@ -40,6 +41,7 @@ try:
     auth_configured = "auth" in st.secrets
 except FileNotFoundError:
     auth_configured = False
+cfg = settings()
 
 if auth_configured and not st.user.is_logged_in:
     st.title("TheTechnoz Studio")
@@ -55,34 +57,37 @@ if auth_configured:
 else:
     owner = st.session_state.setdefault("preview_owner", f"preview:{uuid4()}")
 
-oauth_keys = ("META_APP_ID", "META_APP_SECRET", "META_REDIRECT_URI", "META_GRAPH_VERSION", "STUDIO_TOKEN_KEY")
-oauth_ready = auth_configured and all(cfg[key] for key in oauth_keys)
-
 if "code" in st.query_params or "error" in st.query_params:
     code, state = st.query_params.get("code"), st.query_params.get("state")
     st.query_params.clear()
+    st.session_state["workspace_view"] = "Connected accounts"
     with database() as conn:
         authorized = conn.execute(
-            "DELETE FROM oauth_states WHERE state=? AND owner=? AND expires>? RETURNING state",
+            """DELETE FROM social_connect_states WHERE state=? AND owner=? AND expires>?
+               RETURNING provider,verifier""",
             (state, owner, int(epoch())),
         ).fetchone()
-    if not oauth_ready or not code or authorized is None:
-        st.warning("The account connection was cancelled or expired. Start again from Connected accounts.")
-    else:
+    if not auth_configured or not code or authorized is None:
+        st.warning("The connection was cancelled or expired. Start again from Connected accounts.")
+    elif authorized["provider"] in OAUTH_PROVIDERS:
+        provider = authorized["provider"]
+        name = OAUTH_PROVIDERS[provider][2]
         try:
+            if not oauth_configured(cfg, provider):
+                raise ValueError("Connection configuration is incomplete.")
             encryption = Fernet(cfg["STUDIO_TOKEN_KEY"].encode())
             accounts = {
-                (platform, account): (name, encryption.encrypt(token.encode()))
-                for platform, account, name, token in discover_accounts(cfg, code)
+                (platform, account): (label, encryption.encrypt(token.encode()))
+                for platform, account, label, token in authorized_accounts(cfg, provider, code, authorized["verifier"])
             }
             if accounts:
-                st.session_state["meta_discovery"] = (owner, int(epoch()) + 600, accounts)
-                st.session_state["workspace_view"] = "Connected accounts"
+                st.session_state["account_discovery"] = (owner, int(epoch()) + 600, accounts)
             else:
-                st.session_state.pop("meta_discovery", None)
-                st.warning("Meta returned no Pages with publishing access or linked Instagram professional accounts.")
+                st.session_state.pop("account_discovery", None)
+                st.warning(f"{name} returned no eligible accounts.")
         except Exception:
-            st.error("Meta connection failed. Check the approved permissions and registered callback URL.")
+            st.session_state.pop("account_discovery", None)
+            st.error(f"{name} connection failed. Check the app's assigned access and registered callback URL.")
 
 with st.sidebar:
     st.title("TheTechnoz Studio")
@@ -148,25 +153,26 @@ def targets():
 
 if section == "Connected accounts":
     st.title("Connected accounts")
-    st.write("Connect a Facebook Page and its linked Instagram professional account.")
-    if oauth_ready:
-        if st.button("Start Meta connection", type="primary"):
-            state = token_urlsafe(32)
-            with database() as conn:
-                conn.execute("DELETE FROM oauth_states WHERE expires<=?", (int(epoch()),))
-                conn.execute("INSERT INTO oauth_states VALUES (?,?,?)", (state, owner, int(epoch()) + 600))
-            params = {"client_id": cfg["META_APP_ID"], "redirect_uri": cfg["META_REDIRECT_URI"],
-                      "state": state, "response_type": "code"}
-            if cfg["META_LOGIN_CONFIG_ID"]:
-                params["config_id"] = cfg["META_LOGIN_CONFIG_ID"]
-            else:
-                params["scope"] = "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish"
-            url = f'https://www.facebook.com/{cfg["META_GRAPH_VERSION"]}/dialog/oauth?{urlencode(params)}'
-            st.link_button("Continue to Facebook", url)
-    else:
-        st.info("Direct connection is available after the Studio sign-in and Meta OAuth app are configured.")
-    pending = st.session_state.get("meta_discovery")
-    if oauth_ready and pending and pending[0] == owner and pending[1] > int(epoch()):
+    st.write("Sign in with each provider, then choose which accounts to add.")
+    existing = targets()
+    provider_accounts = {"meta": {"facebook", "instagram"}, "linkedin": {"linkedin"}, "youtube": {"youtube"}}
+    for provider, column in zip(OAUTH_PROVIDERS, st.columns(3)):
+        name = OAUTH_PROVIDERS[provider][2]
+        ready = auth_configured and oauth_configured(cfg, provider)
+        count = sum(row["platform"] in provider_accounts[provider] for row in existing)
+        with column:
+            st.subheader(name)
+            st.caption(f"{count} connected" if count else "Ready to connect" if ready else "Setup required")
+            if st.button(f"Connect {name}", disabled=not ready, key=f"connect-{provider}"):
+                state, verifier = token_urlsafe(32), token_urlsafe(64)
+                with database() as conn:
+                    conn.execute("DELETE FROM social_connect_states WHERE expires<=?", (int(epoch()),))
+                    conn.execute("INSERT INTO social_connect_states VALUES (?,?,?,?,?)",
+                                 (state, owner, int(epoch()) + 600, provider, verifier))
+                st.link_button(f"Continue to {name}", authorization_url(cfg, provider, state, verifier))
+
+    pending = st.session_state.get("account_discovery")
+    if auth_configured and pending and pending[0] == owner and pending[1] > int(epoch()):
         discovered = pending[2]
         selection = st.multiselect(
             "Accounts to connect", list(discovered),
@@ -180,15 +186,17 @@ if section == "Connected accounts":
                     [(owner, platform, account, *discovered[platform, account])
                      for platform, account in selection],
                 )
-            st.session_state.pop("meta_discovery", None)
+            st.session_state.pop("account_discovery", None)
             st.rerun()
     elif pending:
-        st.session_state.pop("meta_discovery", None)
+        st.session_state.pop("account_discovery", None)
 
-    for row in targets():
+    for row in existing:
         platform, remote_id, name = row
         left, right = st.columns([3, 1])
         left.write(f"**{name}** · {PLATFORMS[platform]}")
+        if platform not in PUBLISHING_PLATFORMS:
+            left.caption("Account connected · scheduling support pending")
         if right.button("Disconnect", key=f"disconnect-{platform}-{remote_id}"):
             with database() as conn:
                 conn.execute("BEGIN IMMEDIATE")
@@ -205,15 +213,15 @@ if section == "Connected accounts":
                                     AND remote_id=? AND status='Queued'""", (owner, platform, remote_id))
             if not busy:
                 st.rerun()
-    st.caption("LinkedIn and YouTube customer connection buttons are pending provider setup.")
 
 elif section == "Create post":
     st.title("Create post")
     item = st.session_state.get("editing")
     category = st.radio("Editorial direction", ("AI", "Amazon PPC"), horizontal=True)
     template = ADVANCED_TOPICS[category]
-    accounts = {(row["platform"], row["remote_id"]): row["name"] for row in targets()}
-    choices = list(accounts) or [(platform, "") for platform in PLATFORMS]
+    accounts = {(row["platform"], row["remote_id"]): row["name"] for row in targets()
+                if row["platform"] in PUBLISHING_PLATFORMS}
+    choices = list(accounts) or [(platform, "") for platform in PUBLISHING_PLATFORMS]
     previous = (item["platform"], item["remote_id"]) if item else None
     if previous and previous not in choices:
         choices.append(previous)
