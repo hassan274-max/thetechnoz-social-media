@@ -1,6 +1,8 @@
 from datetime import datetime, time, timedelta, timezone
 from io import BytesIO
+from pathlib import Path
 from secrets import token_urlsafe
+from sys import path as python_path
 from time import time as epoch
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -10,7 +12,12 @@ import streamlit as st
 from cryptography.fernet import Fernet
 from PIL import Image, ImageDraw, ImageFont
 
-from backend import database, discover_accounts, settings, utc_now
+# Community Cloud launches the entrypoint as a script, so use an explicit package root.
+project_root = str(Path(__file__).resolve().parents[1])
+if project_root not in python_path:
+    python_path.insert(0, project_root)
+
+from studio.backend import database, discover_accounts, settings, utc_now
 
 st.set_page_config(page_title="TheTechnoz Studio", page_icon="◈", layout="wide")
 cfg = settings()
