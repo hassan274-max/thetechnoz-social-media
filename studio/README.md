@@ -15,7 +15,7 @@ Open **Create post** to generate a portrait poster or upload a graphic. Save it 
 
 ## Enable account connections and publishing
 
-Host the app and its worker together on a machine with a private persistent disk. Configure Streamlit OIDC sign-in in the host's Streamlit secrets with the host's `/oauth2callback` URL, a cookie secret, and your OIDC provider values. The Meta social account connection is a separate OAuth flow. Register the dashboard's public URL as its exact redirect URI in your Meta app and configure Facebook Login with access to Facebook Page and linked Instagram professional account publishing permissions.
+Host the app and its worker together on a machine with a private persistent disk. Configure Streamlit OIDC sign-in in the host's Streamlit secrets with the host's `/oauth2callback` URL, a cookie secret, and your OIDC provider values. Register the dashboard's exact public URL (including its trailing slash) in the Meta, LinkedIn and Google OAuth applications. The social callback URL is separate from Streamlit's `/oauth2callback` sign-in URL. For the hosted pilot, use `https://thetechnozpublisher.streamlit.app/` for social OAuth. Google requires a Web application OAuth client for this callback. LinkedIn uses Sign In with LinkedIn using OpenID Connect and Share on LinkedIn. Meta requires Page and linked Instagram professional account access. For Facebook Login for Business, set a configuration ID for an appropriate Meta login configuration.
 
 Set these server-side environment variables for both processes:
 
@@ -25,7 +25,11 @@ Set these server-side environment variables for both processes:
 | `STUDIO_TOKEN_KEY` | Persistent Fernet encryption key for connected social credentials |
 | `META_APP_ID`, `META_APP_SECRET` | Meta app credentials |
 | `META_GRAPH_VERSION` | Supported version in the format `v27.0` |
-| `META_REDIRECT_URI` | Exact registered public dashboard URL |
+| `STUDIO_OAUTH_REDIRECT_URI` | Exact public dashboard URL registered with the social providers |
+| `META_REDIRECT_URI` | Optional Meta-specific callback URL |
+| `META_LOGIN_CONFIG_ID` | Optional Meta Business Login configuration |
+| `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | LinkedIn app credentials |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | Google Web application OAuth credentials with YouTube Data API enabled |
 | `STUDIO_SUPABASE_URL`, `STUDIO_SUPABASE_KEY` | Server-side Storage credentials for a dedicated Studio Supabase project |
 | `STUDIO_MEDIA_BUCKET` | Studio's private JPEG media bucket |
 
@@ -37,4 +41,4 @@ python studio/backend.py
 
 Each job is claimed in a SQLite transaction. The worker records the returned platform ID. An uncertain upload requires a platform check before recovery. If a worker is interrupted during publishing, the record stays in **Publishing** and requires inspection before a retry.
 
-Live Meta authorization and publication require the host and provider settings above. This Studio runs independently of the existing TheTechnoz publishing jobs. LinkedIn, YouTube, video and automatic interpretation of revision instructions are outside this preview's implemented publishing flows.
+Live Meta authorization and publication require the host and provider settings above. This Studio runs independently of the existing TheTechnoz publishing jobs. LinkedIn profile and YouTube channel OAuth can be configured independently. Account discovery is supported for both, and Studio publishing is currently limited to Facebook and Instagram images. Video and automatic interpretation of revision instructions remain pending.
