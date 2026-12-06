@@ -4,7 +4,7 @@ Uses the existing Meta Page token and the same published-ID ledger as images.
 """
 import json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone
-from publish_meta import ROOT, QUEUE, LOG, TOKEN, ENABLED, DRY_RUN, IG_ID, graph, facebook_page_token, save, load, ensure_manifest, utcnow
+from publish_meta import ROOT, QUEUE, LOG, TOKEN, ENABLED, DRY_RUN, IG_ID, graph, facebook_page_token, save, load, ensure_manifest, utcnow, supabase_owns_meta
 from meta_uniqueness import check_queue
 from meta_discovery import instagram_caption
 
@@ -60,6 +60,9 @@ def instagram_reel(url,caption):
     raise RuntimeError("Instagram Reel processing timeout; verify published state before retry")
 
 def main():
+    if supabase_owns_meta() and not DRY_RUN:
+        print("Meta publishing and verification are handled by TheTechnoz Publisher in Supabase.")
+        return
     if not ENABLED:
         sys.exit("Publishing disabled (PUBLISHING_ENABLED != true)")
     if not TOKEN and not DRY_RUN:
