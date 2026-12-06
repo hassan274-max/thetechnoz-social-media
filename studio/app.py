@@ -44,7 +44,7 @@ with st.sidebar:
         st.button("Sign out", on_click=st.logout)
     else:
         st.caption("Preview workspace · live connections disabled")
-    section = st.radio("Workspace", ("Calendar", "Create post", "Connected accounts"), label_visibility="collapsed")
+    section = st.radio("Workspace", ("Calendar", "Create post", "Connected accounts"), key="workspace_view", label_visibility="collapsed")
 
 if auth_configured:
     identity = st.user.get("sub")
@@ -185,12 +185,28 @@ elif section == "Create post":
     accounts = {(row["platform"], row["remote_id"]): row["name"] for row in targets()}
     choices = list(accounts) or [(platform, "") for platform in PLATFORMS]
     previous = (item["platform"], item["remote_id"]) if item else None
-    choice = st.selectbox("Destination", choices, index=choices.index(previous) if previous in choices else 0, format_func=lambda key: f"{PLATFORMS[key[0]]} · {accounts[key]}" if key in accounts else f"{PLATFORMS[key[0]]} preview")
+    if previous and previous not in choices:
+        choices.append(previous)
+
+    def destination_label(key):
+        return f"{PLATFORMS[key[0]]} · {accounts[key]}" if key in accounts else f"{PLATFORMS[key[0]]} preview"
+
+    if item:
+        destinations = [st.selectbox("Destination", choices, index=choices.index(previous), format_func=destination_label)]
+    else:
+        destinations = st.multiselect("Destinations", choices, default=choices[:2], format_func=destination_label)
     if item and item["feedback"]:
         st.info(item["feedback"])
     with st.form(f'composer-{category}-{item["id"] if item else "new"}'):
         title = st.text_input("Headline", value=item["title"] if item else template[0], max_chars=80)
         caption = st.text_area("Caption", value=item["caption"] if item else "\n\n".join(template[1:]), max_chars=2200)
+        overrides = {}
+        for platform, account in destinations:
+            overrides[(platform, account)] = st.text_area(
+                f"{destination_label((platform, account))} caption override",
+                placeholder="Leave blank to use the shared caption", max_chars=2200,
+                key=f"override-{item['id'] if item else 'new'}-{platform}-{account}",
+            )
         upload = st.file_uploader("Upload an image", type=["png", "jpg", "jpeg"])
         insight = st.text_input("Poster insight", template[1], max_chars=130)
         takeaway = st.text_input("Poster takeaway", template[2], max_chars=140)
@@ -204,6 +220,8 @@ elif section == "Create post":
         save = st.form_submit_button("Save draft and preview", type="primary")
     if save:
         try:
+            if not destinations:
+                raise ValueError("Choose at least one destination.")
             if not title.strip() or not caption.strip():
                 raise ValueError("Enter the headline and caption.")
             if upload and upload.size > 12 * 1024 * 1024:
@@ -215,31 +233,47 @@ elif section == "Create post":
             else:
                 picture = poster(title, insight, takeaway, palette)
             due = datetime.combine(day, clock, PKT).astimezone(timezone.utc).isoformat(timespec="seconds")
-            post_id = item["id"] if item else str(uuid4())
             with database() as conn:
                 if item:
                     result = conn.execute(
                         """UPDATE posts SET platform=?,remote_id=?,title=?,caption=?,media=?,scheduled_at=?
                            WHERE id=? AND owner=? AND status='Draft'""",
-                        (*choice, title, caption, picture, due, post_id, owner),
+                        (*destinations[0], title, overrides[destinations[0]].strip() or caption, picture, due, item["id"], owner),
                     )
                     if result.rowcount != 1:
                         raise ValueError("This draft has changed. Reopen it from the calendar.")
                 else:
-                    conn.execute(
+                    conn.executemany(
                         """INSERT INTO posts(id,owner,platform,remote_id,title,caption,media,scheduled_at,status)
                            VALUES(?,?,?,?,?,?,?,?,'Draft')""",
-                        (post_id, owner, *choice, title, caption, picture, due),
+                        [
+                            (str(uuid4()), owner, *destination, title,
+                             overrides[destination].strip() or caption, picture, due)
+                            for destination in destinations
+                        ],
                     )
             st.session_state["editing"] = None
-            st.image(picture, width=320)
-            st.success("Draft saved. Review it and approve the schedule from Calendar.")
+            st.success(f"Saved {len(destinations)} draft(s). Approve their publishing times from Calendar.")
+            previews = [(destination, overrides[destination].strip() or caption) for destination in destinations]
+            for offset in range(0, len(previews), 2):
+                batch = previews[offset:offset + 2]
+                for column, (destination, destination_caption) in zip(st.columns(len(batch)), batch):
+                    with column:
+                        st.markdown(f"**{destination_label(destination)}**")
+                        st.image(picture, width=240)
+                        st.write(destination_caption)
         except (ValueError, OSError) as error:
             st.error(str(error))
 
 else:
     st.title("Publishing calendar")
-    start = st.date_input("Week starting", value=datetime.now(PKT).date())
+    today = datetime.now(PKT).date()
+    start = st.date_input("Week starting", value=today - timedelta(days=today.weekday()))
+    channel_filter, status_filter = st.columns(2)
+    channels = channel_filter.multiselect("Platforms", list(PLATFORMS), default=list(PLATFORMS), format_func=PLATFORMS.get)
+    statuses = ("Draft", "Queued", "Publishing", "Published", "Needs attention", "Check platform")
+    selected_statuses = status_filter.multiselect("Status", statuses, default=statuses)
+
     until = start + timedelta(days=7)
     bounds = tuple(datetime.combine(day, time.min, PKT).astimezone(timezone.utc).isoformat(timespec="seconds")
                    for day in (start, until))
@@ -249,9 +283,32 @@ else:
             (owner, *bounds),
         ).fetchall()
     st.caption(f"{start:%d %b} – {until - timedelta(days=1):%d %b} · Pakistan time")
-    if not rows:
-        st.info("No posts in this week. Open Create post to prepare your first draft.")
-    for row in rows:
+    metric_columns = st.columns(4)
+    for column, label, states in zip(metric_columns, ("Drafts", "Scheduled", "Published", "Needs attention"),
+                                     ({"Draft"}, {"Queued", "Publishing"}, {"Published"}, {"Needs attention", "Check platform"})):
+        column.metric(label, sum(row["status"] in states for row in rows))
+    visible = [row for row in rows if row["platform"] in channels and row["status"] in selected_statuses]
+    week_columns = st.columns(7)
+    for index, column in enumerate(week_columns):
+        day = start + timedelta(days=index)
+        with column:
+            st.markdown(f"**{day:%a %d}**")
+            for entry in visible:
+                due = datetime.fromisoformat(entry["scheduled_at"]).astimezone(PKT)
+                if due.date() == day:
+                    st.caption(f"{due:%I:%M %p} · {PLATFORMS[entry['platform']]}")
+                    st.text(entry["title"])
+    if not visible:
+        st.info("No posts match this week and these filters.")
+    else:
+        posts_by_id = {row["id"]: row for row in visible}
+        def describe(post_id):
+            entry = posts_by_id[post_id]
+            due = datetime.fromisoformat(entry["scheduled_at"]).astimezone(PKT)
+            return f"{due:%a %d, %I:%M %p} · {PLATFORMS[entry['platform']]} · {entry['title']}"
+
+        open_id = st.selectbox("Open post", list(posts_by_id), format_func=describe)
+        row = posts_by_id[open_id]
         due = datetime.fromisoformat(row["scheduled_at"]).astimezone(PKT)
         post_id = row["id"]
         with st.expander(f"{due:%a %d %b, %I:%M %p} · {PLATFORMS[row['platform']]} · {row['title']} · {row['status']}"):
