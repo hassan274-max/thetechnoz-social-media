@@ -346,6 +346,22 @@
         "facebook",
         "instagram"
       ]
+    },
+    {
+      "id": "2026-12-07-reel",
+      "kind": "reel",
+      "scheduled_at": "2026-12-07T14:00:00Z",
+      "video_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/reel-2026-12-07.mp4",
+      "image_url": null,
+      "path": "assets/reel-2026-12-07.mp4",
+      "caption": "Agents Versus Workflows\n\nWhen should you build an agent instead of a workflow?\n\nFixed steps are easier to test and audit. Agents adapt when decisions vary. Limit what autonomy can change.\n\nChoose autonomy only when it solves a real need.\n\nIs your process truly unpredictable?\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #AIAgents #AIAutomation #ArtificialIntelligence #LLM",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ],
+      "creative_version": "animated-educational-v2",
+      "editorial_id": "short-2026-12-07",
+      "topic_category": "AI"
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
