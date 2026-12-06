@@ -38,10 +38,22 @@ ADVANCED_TOPICS = {
 }
 
 try:
-    auth_configured = "auth" in st.secrets
+    hosted_secrets = st.secrets.to_dict()
 except FileNotFoundError:
-    auth_configured = False
+    hosted_secrets = {}
+
+auth_section = hosted_secrets.get("auth", {})
+auth_configured = bool(auth_section)
 cfg = settings()
+# Read deployment settings directly so Streamlit's managed secrets are available
+# even if they were saved in a section instead of exported to the process.
+studio_section = hosted_secrets.get("studio", {})
+for key in cfg:
+    for section in (hosted_secrets, studio_section, auth_section):
+        value = section.get(key)
+        if isinstance(value, str) and value.strip():
+            cfg[key] = value.strip()
+            break
 
 if auth_configured and not st.user.is_logged_in:
     st.title("TheTechnoz Studio")
