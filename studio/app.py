@@ -1,0 +1,293 @@
+from datetime import datetime, time, timedelta, timezone
+from io import BytesIO
+from secrets import token_urlsafe
+from time import time as epoch
+from urllib.parse import urlencode
+from uuid import uuid4
+from zoneinfo import ZoneInfo
+
+import streamlit as st
+from cryptography.fernet import Fernet
+from PIL import Image, ImageDraw, ImageFont
+
+from backend import database, discover_accounts, settings, utc_now
+
+st.set_page_config(page_title="TheTechnoz Studio", page_icon="◈", layout="wide")
+cfg = settings()
+PKT = ZoneInfo("Asia/Karachi")
+PLATFORMS = {"facebook": "Facebook", "instagram": "Instagram"}
+PALETTES = {
+    "Ink and gold": ("#191C22", "#F9F4E8", "#E8AA62"),
+    "Cream and charcoal": ("#F6EBDD", "#232427", "#84392E"),
+    "Forest and mint": ("#132A25", "#E7F8ED", "#92E4B6"),
+    "Plum and rose": ("#342438", "#FCEDF5", "#EEA2BF"),
+}
+ADVANCED_TOPICS = {
+    "AI": ("When model routing pays off", "Compare cost per resolved request across easy and hard queries.",
+           "Escalate by measured uncertainty, then track how often the expensive model changes the answer."),
+    "Amazon PPC": ("The marginal ROAS test", "Compare incremental revenue and contribution after a bid increase.",
+                   "Segment by placement and search intent before attributing changes to the bid."),
+}
+
+try:
+    auth_configured = "auth" in st.secrets
+except FileNotFoundError:
+    auth_configured = False
+
+with st.sidebar:
+    st.title("TheTechnoz Studio")
+    if auth_configured and not st.user.is_logged_in:
+        st.button("Sign in", on_click=st.login, type="primary")
+        st.stop()
+    if auth_configured:
+        st.caption(st.user.get("name", "Your workspace"))
+        st.button("Sign out", on_click=st.logout)
+    else:
+        st.caption("Preview workspace · live connections disabled")
+    section = st.radio("Workspace", ("Calendar", "Create post", "Connected accounts"), label_visibility="collapsed")
+
+if auth_configured:
+    identity = st.user.get("sub")
+    if not identity:
+        st.error("Your sign-in provider did not return an account ID.")
+        st.stop()
+    owner = f'{st.user.get("iss", "configured-oidc")}:{identity}'
+else:
+    owner = st.session_state.setdefault("preview_owner", f"preview:{uuid4()}")
+
+oauth_keys = ("META_APP_ID", "META_APP_SECRET", "META_REDIRECT_URI", "META_GRAPH_VERSION", "STUDIO_TOKEN_KEY")
+oauth_ready = auth_configured and all(cfg[key] for key in oauth_keys)
+
+if "code" in st.query_params or "error" in st.query_params:
+    code, state = st.query_params.get("code"), st.query_params.get("state")
+    st.query_params.clear()
+    with database() as conn:
+        authorized = conn.execute(
+            "DELETE FROM oauth_states WHERE state=? AND owner=? AND expires>? RETURNING state",
+            (state, owner, int(epoch())),
+        ).fetchone()
+    if not oauth_ready or not code or authorized is None:
+        st.warning("The account connection was cancelled or expired. Start again from Connected accounts.")
+    else:
+        try:
+            accounts = list(discover_accounts(cfg, code))
+            encryption = Fernet(cfg["STUDIO_TOKEN_KEY"].encode())
+            with database() as conn:
+                conn.executemany(
+                    """INSERT INTO accounts VALUES (?,?,?,?,?) ON CONFLICT(owner,platform,remote_id)
+                       DO UPDATE SET name=excluded.name,encrypted_token=excluded.encrypted_token""",
+                    [(owner, platform, account, name, encryption.encrypt(token.encode()))
+                     for platform, account, name, token in accounts],
+                )
+            if accounts:
+                st.success(f"Connected {len(accounts)} publishing destination(s).")
+            else:
+                st.warning("Meta returned no Pages with publishing access or linked Instagram professional accounts.")
+        except Exception:
+            st.error("Meta connection failed. Check the approved permissions and registered callback URL.")
+
+def jpeg(data):
+    Image.MAX_IMAGE_PIXELS = 24_000_000
+    with Image.open(BytesIO(data)) as img:
+        img.thumbnail((1440, 1800))
+        out = BytesIO()
+        img.convert("RGB").save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
+def poster(title, insight, takeaway, palette):
+    bg, fg, accent = PALETTES[palette]
+    image = Image.new("RGB", (1080, 1350), bg)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((78, 87, 170, 94), fill=accent)
+    small = ImageFont.truetype("DejaVuSans.ttf", 26)
+    draw.text((78, 112), "THETECHNOZ SOLUTIONS", font=small, fill=accent)
+
+    def paragraph(text, y, size, color, bold=False):
+        font = ImageFont.truetype("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf", size)
+        lines = []
+        line = ""
+        for word in text.split():
+            needs_break = line and draw.textlength(f"{line} {word}", font=font) > 924
+            if needs_break:
+                lines.append(line)
+                line = ""
+            line = f"{line} {word}".strip()
+        lines.append(line)
+        if any(draw.textlength(line, font=font) > 924 for line in lines):
+            raise ValueError("Use shorter words in the poster.")
+        height = len(lines) * int(size * 1.28)
+        if y + height > 1190:
+            raise ValueError("Shorten the poster copy or use an uploaded design.")
+        for line in lines:
+            draw.text((78, y), line, font=font, fill=color)
+            y += int(size * 1.28)
+        return y
+
+    y = paragraph(title, 242, 73, fg, bold=True)
+    y = paragraph(insight, y + 75, 44, fg)
+    draw.line((78, y + 75, 1002, y + 75), fill=accent, width=4)
+    paragraph(takeaway, y + 126, 38, accent)
+    out = BytesIO()
+    image.save(out, "JPEG", quality=93)
+    return out.getvalue()
+
+
+def targets():
+    with database() as conn:
+        return conn.execute("SELECT platform,remote_id,name FROM accounts WHERE owner=? ORDER BY platform,name",
+                            (owner,)).fetchall()
+
+
+if section == "Connected accounts":
+    st.title("Connected accounts")
+    st.write("Connect a Facebook Page and its linked Instagram professional account.")
+    if oauth_ready:
+        if st.button("Start Meta connection", type="primary"):
+            state = token_urlsafe(32)
+            with database() as conn:
+                conn.execute("DELETE FROM oauth_states WHERE expires<=?", (int(epoch()),))
+                conn.execute("INSERT INTO oauth_states VALUES (?,?,?)", (state, owner, int(epoch()) + 600))
+            params = {"client_id": cfg["META_APP_ID"], "redirect_uri": cfg["META_REDIRECT_URI"],
+                      "state": state, "response_type": "code",
+                      "scope": "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish"}
+            url = f'https://www.facebook.com/{cfg["META_GRAPH_VERSION"]}/dialog/oauth?{urlencode(params)}'
+            st.link_button("Continue to Facebook", url)
+    else:
+        st.info("Direct connection is available after the Studio sign-in and Meta OAuth app are configured.")
+    for row in targets():
+        platform, remote_id, name = row
+        left, right = st.columns([3, 1])
+        left.write(f"**{name}** · {PLATFORMS[platform]}")
+        if right.button("Disconnect", key=f"disconnect-{platform}-{remote_id}"):
+            with database() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                busy = conn.execute(
+                    """SELECT 1 FROM posts WHERE owner=? AND platform=? AND remote_id=? AND status='Publishing'""",
+                    (owner, platform, remote_id),
+                ).fetchone()
+                if busy:
+                    st.warning("Wait for the current upload to finish before disconnecting.")
+                else:
+                    conn.execute("DELETE FROM accounts WHERE owner=? AND platform=? AND remote_id=?",
+                                 (owner, platform, remote_id))
+                    conn.execute("""UPDATE posts SET status='Draft' WHERE owner=? AND platform=?
+                                    AND remote_id=? AND status='Queued'""", (owner, platform, remote_id))
+            if not busy:
+                st.rerun()
+    st.caption("LinkedIn and YouTube customer connection buttons are pending provider setup.")
+
+elif section == "Create post":
+    st.title("Create post")
+    item = st.session_state.get("editing")
+    category = st.radio("Editorial direction", ("AI", "Amazon PPC"), horizontal=True)
+    template = ADVANCED_TOPICS[category]
+    accounts = {(row["platform"], row["remote_id"]): row["name"] for row in targets()}
+    choices = list(accounts) or [(platform, "") for platform in PLATFORMS]
+    previous = (item["platform"], item["remote_id"]) if item else None
+    choice = st.selectbox("Destination", choices, index=choices.index(previous) if previous in choices else 0, format_func=lambda key: f"{PLATFORMS[key[0]]} · {accounts[key]}" if key in accounts else f"{PLATFORMS[key[0]]} preview")
+    if item and item["feedback"]:
+        st.info(item["feedback"])
+    with st.form(f'composer-{category}-{item["id"] if item else "new"}'):
+        title = st.text_input("Headline", value=item["title"] if item else template[0], max_chars=80)
+        caption = st.text_area("Caption", value=item["caption"] if item else "\n\n".join(template[1:]), max_chars=2200)
+        upload = st.file_uploader("Upload an image", type=["png", "jpg", "jpeg"])
+        insight = st.text_input("Poster insight", template[1], max_chars=130)
+        takeaway = st.text_input("Poster takeaway", template[2], max_chars=140)
+        palette = st.selectbox("Palette", list(PALETTES))
+        existing_time = datetime.fromisoformat(item["scheduled_at"]).astimezone(PKT) if item else None
+        default_day = existing_time.date() if existing_time else datetime.now(PKT).date()
+        default_clock = existing_time.time() if existing_time else time(19, 0)
+        day = st.date_input("Publish date", value=default_day)
+        clock = st.time_input("Publish time (Pakistan)", value=default_clock)
+        redraw = st.checkbox("Generate a new poster", value=not item)
+        save = st.form_submit_button("Save draft and preview", type="primary")
+    if save:
+        try:
+            if not title.strip() or not caption.strip():
+                raise ValueError("Enter the headline and caption.")
+            if upload and upload.size > 12 * 1024 * 1024:
+                raise ValueError("Upload an image under 12 MB.")
+            if upload:
+                picture = jpeg(upload.getvalue())
+            elif item and not redraw:
+                picture = item["media"]
+            else:
+                picture = poster(title, insight, takeaway, palette)
+            due = datetime.combine(day, clock, PKT).astimezone(timezone.utc).isoformat(timespec="seconds")
+            post_id = item["id"] if item else str(uuid4())
+            with database() as conn:
+                if item:
+                    result = conn.execute(
+                        """UPDATE posts SET platform=?,remote_id=?,title=?,caption=?,media=?,scheduled_at=?
+                           WHERE id=? AND owner=? AND status='Draft'""",
+                        (*choice, title, caption, picture, due, post_id, owner),
+                    )
+                    if result.rowcount != 1:
+                        raise ValueError("This draft has changed. Reopen it from the calendar.")
+                else:
+                    conn.execute(
+                        """INSERT INTO posts(id,owner,platform,remote_id,title,caption,media,scheduled_at,status)
+                           VALUES(?,?,?,?,?,?,?,?,'Draft')""",
+                        (post_id, owner, *choice, title, caption, picture, due),
+                    )
+            st.session_state["editing"] = None
+            st.image(picture, width=320)
+            st.success("Draft saved. Review it and approve the schedule from Calendar.")
+        except (ValueError, OSError) as error:
+            st.error(str(error))
+
+else:
+    st.title("Publishing calendar")
+    start = st.date_input("Week starting", value=datetime.now(PKT).date())
+    until = start + timedelta(days=7)
+    bounds = tuple(datetime.combine(day, time.min, PKT).astimezone(timezone.utc).isoformat(timespec="seconds")
+                   for day in (start, until))
+    with database() as conn:
+        rows = conn.execute(
+            "SELECT * FROM posts WHERE owner=? AND scheduled_at>=? AND scheduled_at<? ORDER BY scheduled_at",
+            (owner, *bounds),
+        ).fetchall()
+    st.caption(f"{start:%d %b} – {until - timedelta(days=1):%d %b} · Pakistan time")
+    if not rows:
+        st.info("No posts in this week. Open Create post to prepare your first draft.")
+    for row in rows:
+        due = datetime.fromisoformat(row["scheduled_at"]).astimezone(PKT)
+        post_id = row["id"]
+        with st.expander(f"{due:%a %d %b, %I:%M %p} · {PLATFORMS[row['platform']]} · {row['title']} · {row['status']}"):
+            left, right = st.columns([1, 2])
+            left.image(row["media"], width=270)
+            right.write(row["caption"])
+            if row["receipt"]:
+                right.code(row["receipt"])
+            if row["error"]:
+                right.warning(row["error"])
+            if row["status"] == "Draft":
+                if right.button("Edit draft", key=f"edit-{post_id}"):
+                    st.session_state["editing"] = dict(row)
+                    st.info("Open Create post to continue editing this draft.")
+                if right.button("Approve and schedule", key=f"approve-{post_id}", type="primary"):
+                    with database() as conn:
+                        result = conn.execute(
+                            """UPDATE posts SET status='Queued' WHERE id=? AND owner=? AND status='Draft'
+                               AND scheduled_at>=? AND EXISTS (SELECT 1 FROM accounts a WHERE a.owner=posts.owner
+                               AND a.platform=posts.platform AND a.remote_id=posts.remote_id)""",
+                            (post_id, owner, utc_now()),
+                        )
+                    if result.rowcount:
+                        st.rerun()
+                    st.warning("Connect a publishing account and choose a future time to approve this draft.")
+            if row["status"] in {"Draft", "Queued", "Needs attention"}:
+                with right.form(f"feedback-{post_id}"):
+                    feedback = st.text_area("Revision instruction", value=row["feedback"],
+                                            placeholder="Use an advanced PPC example with a cream and charcoal palette.")
+                    if st.form_submit_button("Hold for revision"):
+                        with database() as conn:
+                            result = conn.execute(
+                                """UPDATE posts SET status='Draft',feedback=?,error=NULL WHERE id=? AND owner=?
+                                   AND status IN ('Draft','Queued','Needs attention')""",
+                                (feedback.strip(), post_id, owner),
+                            )
+                        if result.rowcount:
+                            st.rerun()
+                        st.warning("The post has already been claimed. Check its publishing status.")
