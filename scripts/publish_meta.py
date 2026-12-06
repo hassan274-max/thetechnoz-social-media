@@ -9,7 +9,7 @@ import time
 import urllib.parse
 import urllib.request
 import urllib.error
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from meta_uniqueness import check_queue
 from meta_discovery import instagram_caption
@@ -103,7 +103,15 @@ def ensure_manifest(asset, published_at):
     })
     save(MANIFEST, doc)
 
+def supabase_owns_meta():
+    pakistan_time = timezone(timedelta(hours=5))
+    return datetime.now(pakistan_time).date() >= date(2026, 12, 6)
+
+
 def main():
+    if supabase_owns_meta() and not DRY_RUN:
+        print("Meta publishing and verification are handled by TheTechnoz Publisher in Supabase.")
+        return
     queue = load(QUEUE, {"posts": []}).get("posts", [])
     # Fail closed: no repeated topic, caption or asset can enter publishing.
     check_queue(queue)
