@@ -34,17 +34,10 @@ try:
 except FileNotFoundError:
     auth_configured = False
 
-with st.sidebar:
+if auth_configured and not st.user.is_logged_in:
     st.title("TheTechnoz Studio")
-    if auth_configured and not st.user.is_logged_in:
-        st.button("Sign in", on_click=st.login, type="primary")
-        st.stop()
-    if auth_configured:
-        st.caption(st.user.get("name", "Your workspace"))
-        st.button("Sign out", on_click=st.logout)
-    else:
-        st.caption("Preview workspace · live connections disabled")
-    section = st.radio("Workspace", ("Calendar", "Create post", "Connected accounts"), key="workspace_view", label_visibility="collapsed")
+    st.button("Sign in", on_click=st.login, type="primary")
+    st.stop()
 
 if auth_configured:
     identity = st.user.get("sub")
@@ -70,21 +63,28 @@ if "code" in st.query_params or "error" in st.query_params:
         st.warning("The account connection was cancelled or expired. Start again from Connected accounts.")
     else:
         try:
-            accounts = list(discover_accounts(cfg, code))
             encryption = Fernet(cfg["STUDIO_TOKEN_KEY"].encode())
-            with database() as conn:
-                conn.executemany(
-                    """INSERT INTO accounts VALUES (?,?,?,?,?) ON CONFLICT(owner,platform,remote_id)
-                       DO UPDATE SET name=excluded.name,encrypted_token=excluded.encrypted_token""",
-                    [(owner, platform, account, name, encryption.encrypt(token.encode()))
-                     for platform, account, name, token in accounts],
-                )
+            accounts = {
+                (platform, account): (name, encryption.encrypt(token.encode()))
+                for platform, account, name, token in discover_accounts(cfg, code)
+            }
             if accounts:
-                st.success(f"Connected {len(accounts)} publishing destination(s).")
+                st.session_state["meta_discovery"] = (owner, int(epoch()) + 600, accounts)
+                st.session_state["workspace_view"] = "Connected accounts"
             else:
+                st.session_state.pop("meta_discovery", None)
                 st.warning("Meta returned no Pages with publishing access or linked Instagram professional accounts.")
         except Exception:
             st.error("Meta connection failed. Check the approved permissions and registered callback URL.")
+
+with st.sidebar:
+    st.title("TheTechnoz Studio")
+    if auth_configured:
+        st.caption(st.user.get("name", "Your workspace"))
+        st.button("Sign out", on_click=st.logout)
+    else:
+        st.caption("Preview workspace · live connections disabled")
+    section = st.radio("Workspace", ("Calendar", "Create post", "Connected accounts"), key="workspace_view", label_visibility="collapsed")
 
 def jpeg(data):
     Image.MAX_IMAGE_PIXELS = 24_000_000
@@ -149,12 +149,35 @@ if section == "Connected accounts":
                 conn.execute("DELETE FROM oauth_states WHERE expires<=?", (int(epoch()),))
                 conn.execute("INSERT INTO oauth_states VALUES (?,?,?)", (state, owner, int(epoch()) + 600))
             params = {"client_id": cfg["META_APP_ID"], "redirect_uri": cfg["META_REDIRECT_URI"],
-                      "state": state, "response_type": "code",
-                      "scope": "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish"}
+                      "state": state, "response_type": "code"}
+            if cfg["META_LOGIN_CONFIG_ID"]:
+                params["config_id"] = cfg["META_LOGIN_CONFIG_ID"]
+            else:
+                params["scope"] = "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish"
             url = f'https://www.facebook.com/{cfg["META_GRAPH_VERSION"]}/dialog/oauth?{urlencode(params)}'
             st.link_button("Continue to Facebook", url)
     else:
         st.info("Direct connection is available after the Studio sign-in and Meta OAuth app are configured.")
+    pending = st.session_state.get("meta_discovery")
+    if oauth_ready and pending and pending[0] == owner and pending[1] > int(epoch()):
+        discovered = pending[2]
+        selection = st.multiselect(
+            "Accounts to connect", list(discovered),
+            format_func=lambda key: f"{PLATFORMS[key[0]]} · {discovered[key][0]}",
+        )
+        if st.button("Connect selected accounts", disabled=not selection):
+            with database() as conn:
+                conn.executemany(
+                    """INSERT INTO accounts VALUES (?,?,?,?,?) ON CONFLICT(owner,platform,remote_id)
+                       DO UPDATE SET name=excluded.name,encrypted_token=excluded.encrypted_token""",
+                    [(owner, platform, account, *discovered[platform, account])
+                     for platform, account in selection],
+                )
+            st.session_state.pop("meta_discovery", None)
+            st.rerun()
+    elif pending:
+        st.session_state.pop("meta_discovery", None)
+
     for row in targets():
         platform, remote_id, name = row
         left, right = st.columns([3, 1])
