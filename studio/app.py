@@ -17,7 +17,7 @@ if project_root not in python_path:
     python_path.insert(0, project_root)
 
 from studio.backend import (
-    OAUTH_PROVIDERS, authorization_url, authorized_accounts, database, oauth_configured, settings, utc_now,
+    OAUTH_PROVIDERS, DeliveryError, authorization_url, authorized_accounts, database, oauth_configured, redirect_uri, settings, utc_now,
 )
 
 st.set_page_config(page_title="TheTechnoz Studio", page_icon="◈", layout="wide")
@@ -67,8 +67,10 @@ if "code" in st.query_params or "error" in st.query_params:
                RETURNING provider,verifier""",
             (state, owner, int(epoch())),
         ).fetchone()
-    if not auth_configured or not code or authorized is None:
-        st.warning("The connection was cancelled or expired. Start again from Connected accounts.")
+    if not auth_configured or authorized is None:
+        st.warning("Studio could not match the return to your connection request. Use a fresh Connect link while signed into Studio.")
+    elif not code:
+        st.warning("The provider returned without granting access. Start again and accept the requested permissions.")
     elif authorized["provider"] in OAUTH_PROVIDERS:
         provider = authorized["provider"]
         name = OAUTH_PROVIDERS[provider][2]
@@ -85,9 +87,12 @@ if "code" in st.query_params or "error" in st.query_params:
             else:
                 st.session_state.pop("account_discovery", None)
                 st.warning(f"{name} returned no eligible accounts.")
+        except DeliveryError as failure:
+            st.session_state.pop("account_discovery", None)
+            st.error(f"{name} connection failed. {failure}")
         except Exception:
             st.session_state.pop("account_discovery", None)
-            st.error(f"{name} connection failed. Check the app's assigned access and registered callback URL.")
+            st.error(f"{name} connection could not be completed. Check the OAuth configuration and try again.")
 
 with st.sidebar:
     st.title("TheTechnoz Studio")
@@ -163,13 +168,24 @@ if section == "Connected accounts":
         with column:
             st.subheader(name)
             st.caption(f"{count} connected" if count else "Ready to connect" if ready else "Setup required")
-            if st.button(f"Connect {name}", disabled=not ready, key=f"connect-{provider}"):
+            if ready:
                 state, verifier = token_urlsafe(32), token_urlsafe(64)
+                now = int(epoch())
                 with database() as conn:
-                    conn.execute("DELETE FROM social_connect_states WHERE expires<=?", (int(epoch()),))
+                    conn.execute("DELETE FROM social_connect_states WHERE expires<=?", (now,))
                     conn.execute("INSERT INTO social_connect_states VALUES (?,?,?,?,?)",
-                                 (state, owner, int(epoch()) + 600, provider, verifier))
-                st.link_button(f"Continue to {name}", authorization_url(cfg, provider, state, verifier))
+                                 (state, owner, now + 900, provider, verifier))
+                st.link_button(f"Connect {name}", authorization_url(cfg, provider, state, verifier), type="primary")
+            else:
+                st.button(f"Connect {name}", disabled=True, key=f"connect-{provider}")
+                if auth_configured:
+                    missing = [key for key in (*OAUTH_PROVIDERS[provider][:2], "STUDIO_TOKEN_KEY") if not cfg[key]]
+                    if not redirect_uri(cfg, provider).startswith("https://"):
+                        missing.append("STUDIO_OAUTH_REDIRECT_URI (HTTPS)")
+                    if provider == "meta" and not cfg["META_GRAPH_VERSION"]:
+                        missing.append("META_GRAPH_VERSION")
+                    if missing:
+                        st.caption("Required settings: " + ", ".join(missing))
 
     pending = st.session_state.get("account_discovery")
     if auth_configured and pending and pending[0] == owner and pending[1] > int(epoch()):
