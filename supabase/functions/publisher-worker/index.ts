@@ -20,7 +20,7 @@ function requireId(value:unknown):string {
   if(typeof value!=="string" || !value.trim()) throw new PublishError("missing_publication_id");
   return value;
 }
-function mediaUrl(path:string) {
+async function mediaUrl(path:string) {
   const url=new URL(path);
   const repo="/hassan274-max/thetechnoz-social-media/";
   if(url.protocol!=="https:" || url.username || url.password || url.port ||
@@ -28,12 +28,24 @@ function mediaUrl(path:string) {
       (url.hostname==="yqwwxblrfeglchhwvxfy.supabase.co" && url.pathname.startsWith("/storage/v1/object/public/publisher-media/")))) {
     throw new PublishError("unrecognized_media_location");
   }
-  return url.href;
+  if(url.hostname==="raw.githubusercontent.com") return url.href;
+  const object=url.pathname.slice("/storage/v1/object/public/".length);
+  const response=await request(projectUrl+"/storage/v1/object/sign/"+object,{method:"POST",
+    headers:{apikey:serviceKey,...bearer(serviceKey),"Content-Type":"application/json"},
+    body:JSON.stringify({expiresIn:1800})});
+  const {signedURL}=await response.json();
+  if(typeof signedURL!=="string" || !signedURL.startsWith("/object/sign/publisher-media/"))
+    throw new PublishError("invalid_storage_signature");
+  return projectUrl+"/storage/v1"+signedURL;
 }
 async function publish(post:Post,onCommit:()=>void) {
   const {platform,externalId:id,kind,caption,credential}=post;
   if(!credential) throw new PublishError("missing_credential");
-  const asset=mediaUrl(post.media);
+  let asset:string;
+  try{
+    asset=await mediaUrl(post.media);
+    if(platform!=="linkedin" && platform!=="youtube") await request(asset,{method:"HEAD"});
+  }catch{throw new PublishError("media_unavailable");}
   const token=credential.token;
   const graph=async (endpoint:string,params:Record<string,string>,method="GET",key=token)=>{
     const form=new URLSearchParams(params);
