@@ -37,7 +37,7 @@ def main():
         print("Validated approved PNG posts:",len(approved))
         return
     now=dt.datetime.now(PKT); day=now.date().isoformat()
-    if now.date() >= dt.date(2026, 12, 7):
+    if now.date() >= dt.date(2026, 12, 6):
         print("Scheduled LinkedIn publishing is handled by TheTechnoz Publisher in Supabase.")
         return
     key="advanced-"+day+"-"+a.slot
