@@ -376,6 +376,22 @@
         "facebook",
         "instagram"
       ]
+    },
+    {
+      "id": "2026-12-09-reel",
+      "kind": "reel",
+      "scheduled_at": "2026-12-09T14:00:00Z",
+      "video_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/reel-2026-12-09.mp4",
+      "image_url": null,
+      "path": "assets/reel-2026-12-09.mp4",
+      "caption": "LLM Context Is Not Memory\n\nDoes a larger context window equal memory?\n\nA prompt holds limited working information. Long-term facts need separate maintained storage. Fetch only what the current task needs.\n\nMemory requires deliberate system design.\n\nWhat should an agent remember between sessions?\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #RAG #AIAgents #ArtificialIntelligence #LLM",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ],
+      "creative_version": "animated-educational-v2",
+      "editorial_id": "short-2026-12-09",
+      "topic_category": "AI"
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
