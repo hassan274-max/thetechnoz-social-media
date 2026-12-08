@@ -408,6 +408,20 @@
       "creative_version": "animated-educational-v2",
       "editorial_id": "short-2026-12-08",
       "topic_category": "Amazon"
+    },
+    {
+      "id": "2026-12-09-image",
+      "kind": "image",
+      "scheduled_at": "2026-12-09T06:00:00Z",
+      "image_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/daily-2026-12-09.png",
+      "video_url": null,
+      "path": "assets/daily-2026-12-09.png",
+      "caption": "BID ON MARGINAL PROFIT\n\nEstimate incremental contribution after advertising, fees and fulfillment. A high ROAS can still conceal cannibalized organic demand; test bid changes against matched product baselines.\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #ConversionRate #AmazonAdvertising #AmazonPPC #AmazonPrivateLabel",
+      "topic_category": "Amazon PL",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ]
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
