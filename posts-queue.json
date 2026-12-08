@@ -392,6 +392,22 @@
       "creative_version": "animated-educational-v2",
       "editorial_id": "short-2026-12-09",
       "topic_category": "AI"
+    },
+    {
+      "id": "2026-12-08-reel",
+      "kind": "reel",
+      "scheduled_at": "2026-12-08T14:00:00Z",
+      "video_url": "https://raw.githubusercontent.com/hassan274-max/thetechnoz-social-media/main/assets/reel-2026-12-08.mp4",
+      "image_url": null,
+      "path": "assets/reel-2026-12-08.mp4",
+      "caption": "Ranking Needs Relevant Demand\n\nCan higher PPC bids guarantee organic ranking?\n\nAdvertising can increase paid visibility. The listing must meet shopper intent. Measure what shoppers do after clicking.\n\nRanking requires more than raising bids.\n\nIs your traffic converting well?\n\nTheTechnoz Solutions — Where AI Meets Business.\n\n#TheTechnozSolutions #AmazonSEO #AmazonPrivateLabel #AmazonPPC #AmazonAdvertising",
+      "platforms": [
+        "facebook",
+        "instagram"
+      ],
+      "creative_version": "animated-educational-v2",
+      "editorial_id": "short-2026-12-08",
+      "topic_category": "Amazon"
     }
   ],
   "token_recovery_check": "2026-11-27 retry Facebook with Page-scoped token; confirmed Instagram ID 18417518989091248 is already logged and must be skipped.",
