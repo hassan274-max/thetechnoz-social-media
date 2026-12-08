@@ -124,15 +124,17 @@
     },
     {
       "path": "assets/daily-2026-12-04.png",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-12-04T14:40:02.564374Z",
-      "delete_after": "2026-12-07T14:40:02.564374Z"
+      "delete_after": "2026-12-07T14:40:02.564374Z",
+      "cleaned_at": "2026-12-08T12:36:48.925985+00:00"
     },
     {
       "path": "assets/reel-2026-12-04.mp4",
-      "status": "published",
+      "status": "cleaned",
       "published_at": "2026-12-04T14:50:40.875979Z",
-      "delete_after": "2026-12-07T14:50:40.875979Z"
+      "delete_after": "2026-12-07T14:50:40.875979Z",
+      "cleaned_at": "2026-12-08T12:36:48.925985+00:00"
     },
     {
       "path": "assets/daily-2026-12-05.png",
