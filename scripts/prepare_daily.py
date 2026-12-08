@@ -53,28 +53,45 @@ def wrapped(draw, text, max_width, fnt):
     return lines
 
 def create_poster(path, topic, hook, subtitle, square=False):
+    """Editorial portrait layouts; stable palette selection, no repeated blue template."""
+    import hashlib
     w,h = (1080,1350) if square else (720,1280)
-    im=Image.new("RGB",(w,h),(7,17,38)); draw=ImageDraw.Draw(im)
-    for y in range(h):
-        v=y/h
-        draw.line([(0,y),(w,y)],fill=(int(7+10*v),int(17+18*v),int(38+22*v)))
-    s=w/720
-    margin=int(54*s)
-    draw.rounded_rectangle([margin,int(65*s),w-margin,h-int(66*s)],radius=int(32*s),outline=(53,148,200),width=int(3*s))
-    draw.rounded_rectangle([margin+int(30*s),int(105*s),w-margin-int(30*s),int(180*s)],radius=int(16*s),fill=(18,49,77))
-    draw.text((margin+int(45*s),int(128*s)),"THE TECHNOZ SOLUTIONS",font=font(int(25*s)),fill=(220,244,255))
-    draw.text((margin+int(35*s),int(265*s)),topic.upper()+"  /  INSIGHT",font=font(int(25*s)),fill=(66,221,240))
-    y=int(350*s)
-    for part in wrapped(draw,hook,int(w-margin*2-65*s),font(int(48*s))):
-        draw.text((margin+int(35*s),y),part,font=font(int(48*s)),fill=(246,251,255))
-        y+=int(69*s)
-    y+=int(52*s)
-    for part in wrapped(draw,subtitle,int(w-margin*2-75*s),font(int(29*s),False)):
-        draw.text((margin+int(35*s),y),part,font=font(int(29*s),False),fill=(190,215,233))
-        y+=int(48*s)
-    draw.rounded_rectangle([margin+int(30*s),h-int(278*s),w-margin-int(30*s),h-int(151*s)],radius=int(23*s),fill=(20,64,91))
-    draw.text((margin+int(55*s),h-int(234*s)),"AI  •  AMAZON PL  •  SAAS",font=font(int(22*s)),fill=(113,224,247))
-    draw.text((margin+int(55*s),h-int(195*s)),"Where AI Meets Business",font=font(int(23*s),False),fill=(238,249,254))
+    seed=int(hashlib.sha256(hook.encode()).hexdigest()[:8],16)
+    palettes=[
+        ("#F4EFE5","#172923","#B74427","#DED8C9"),
+        ("#20201E","#F5F1E8","#EAC54F","#383833"),
+        ("#E9E6F5","#282044","#6244AA","#D5CDEB"),
+        ("#F1F4EC","#18392D","#26785C","#D8E5D7"),
+        ("#F8E9E3","#42231E","#B74737","#EDD0C4"),
+    ]
+    bg,ink,accent,muted=palettes[seed%len(palettes)]
+    im=Image.new("RGB",(w,h),bg); draw=ImageDraw.Draw(im)
+    scale=w/1080
+    def S(n): return int(n*scale)
+    m=S(76)
+    draw.rectangle((m,S(75),m+S(58),S(85)),fill=accent)
+    draw.text((m,S(110)),"THETECHNOZ SOLUTIONS",font=font(S(29)),fill=ink)
+    draw.line((m,S(175),w-m,S(175)),fill=ink,width=max(1,S(2)))
+    draw.text((m,S(218)),topic.upper()+" / FIELD NOTES",font=font(S(26)),fill=accent)
+    y=S(300)
+    size=S(88)
+    while size>S(48):
+        lines=wrapped(draw,hook,w-2*m,font(size))
+        if len(lines)*int(size*1.18)<S(430): break
+        size-=S(4) or 1
+    for line in wrapped(draw,hook,w-2*m,font(size)):
+        draw.text((m,y),line,font=font(size),fill=ink)
+        y+=int(size*1.18)
+    y+=S(45)
+    draw.line((m,y,m+S(115),y),fill=accent,width=max(1,S(7)))
+    y+=S(35)
+    for line in wrapped(draw,subtitle,w-2*m,font(S(42),False)):
+        draw.text((m,y),line,font=font(S(42),False),fill=ink)
+        y+=S(56)
+    footer=h-S(155)
+    if y>footer-S(30): raise ValueError("Editorial text exceeds safe layout")
+    draw.rectangle((m,footer,w-m,footer+S(3)),fill=ink)
+    draw.text((m,footer+S(30)),"WHERE AI MEETS BUSINESS",font=font(S(25)),fill=ink)
     path.parent.mkdir(parents=True,exist_ok=True)
     im.save(path,optimize=True)
 
