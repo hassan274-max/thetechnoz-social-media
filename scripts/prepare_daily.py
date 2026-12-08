@@ -37,6 +37,13 @@ TOPICS = [
  ("Amazon PL", "OPTIMIZE FOR PROFIT", "More sales are useful only when margins work.", "Measure advertising against contribution margins and business goals. TACOS, ad-attributed sales and unit velocity each tell part of the story.")
 ]
 
+TOPICS += [
+ ("AI", "KV CACHE IS A MEMORY BUDGET", "Context length changes inference economics.", "KV cache memory grows with sequence length, batch size and model architecture. Compare grouped-query attention, cache quantization and prefix reuse under realistic latency constraints."),
+ ("Amazon PL", "BID ON MARGINAL PROFIT", "Separate incremental demand from attributed sales.", "Estimate incremental contribution after advertising, fees and fulfillment. A high ROAS can still conceal cannibalized organic demand; test bid changes against matched product baselines."),
+ ("AI", "ROUTING BEFORE REASONING", "Match model capacity to task complexity.", "A calibrated router can allocate routine requests to smaller models and difficult requests to stronger models. Evaluate routing errors, tail latency and total cost together."),
+ ("Amazon PL", "INVENTORY SETS THE PPC CEILING", "Align acquisition with replenishment risk.", "Use lead-time uncertainty, available inventory and contribution margin to constrain campaign pacing. Avoid optimizing attributed revenue independently of stock coverage."),
+]
+
 def font(size, bold=True):
     names = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
              "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
@@ -53,45 +60,52 @@ def wrapped(draw, text, max_width, fnt):
     return lines
 
 def create_poster(path, topic, hook, subtitle, square=False):
-    """Editorial portrait layouts; stable palette selection, no repeated blue template."""
-    import hashlib
-    w,h = (1080,1350) if square else (720,1280)
+    """Original isometric editorial illustration; no stock imagery or external API."""
+    import hashlib, math
+    from PIL import ImageFilter
+    w,h=1080,1350
     seed=int(hashlib.sha256(hook.encode()).hexdigest()[:8],16)
-    palettes=[
-        ("#F4EFE5","#172923","#B74427","#DED8C9"),
-        ("#20201E","#F5F1E8","#EAC54F","#383833"),
-        ("#E9E6F5","#282044","#6244AA","#D5CDEB"),
-        ("#F1F4EC","#18392D","#26785C","#D8E5D7"),
-        ("#F8E9E3","#42231E","#B74737","#EDD0C4"),
-    ]
-    bg,ink,accent,muted=palettes[seed%len(palettes)]
-    im=Image.new("RGB",(w,h),bg); draw=ImageDraw.Draw(im)
-    scale=w/1080
-    def S(n): return int(n*scale)
-    m=S(76)
-    draw.rectangle((m,S(75),m+S(58),S(85)),fill=accent)
-    draw.text((m,S(110)),"THETECHNOZ SOLUTIONS",font=font(S(29)),fill=ink)
-    draw.line((m,S(175),w-m,S(175)),fill=ink,width=max(1,S(2)))
-    draw.text((m,S(218)),topic.upper()+" / FIELD NOTES",font=font(S(26)),fill=accent)
-    y=S(300)
-    size=S(88)
-    while size>S(48):
-        lines=wrapped(draw,hook,w-2*m,font(size))
-        if len(lines)*int(size*1.18)<S(430): break
-        size-=S(4) or 1
-    for line in wrapped(draw,hook,w-2*m,font(size)):
-        draw.text((m,y),line,font=font(size),fill=ink)
-        y+=int(size*1.18)
-    y+=S(45)
-    draw.line((m,y,m+S(115),y),fill=accent,width=max(1,S(7)))
-    y+=S(35)
-    for line in wrapped(draw,subtitle,w-2*m,font(S(42),False)):
-        draw.text((m,y),line,font=font(S(42),False),fill=ink)
-        y+=S(56)
-    footer=h-S(155)
-    if y>footer-S(30): raise ValueError("Editorial text exceeds safe layout")
-    draw.rectangle((m,footer,w-m,footer+S(3)),fill=ink)
-    draw.text((m,footer+S(30)),"WHERE AI MEETS BUSINESS",font=font(S(25)),fill=ink)
+    palettes=[("#F3E9D9","#292A26","#B54D2D","#E9B879"),("#191B25","#F4F1E9","#A58AF8","#4B437B"),("#E5EEE8","#17382F","#237C66","#8DC8AC"),("#F4E7E6","#43232F","#A43D65","#DCA2B4")]
+    bg,ink,accent,light=palettes[seed%4]
+    im=Image.new("RGB",(w,h),bg); d=ImageDraw.Draw(im)
+    def cube(x,y,a,b,z,top,left,right):
+        p=[(x,y),(x+a,y-b),(x+2*a,y),(x+a,y+b)]
+        d.polygon([p[0],p[3],(p[3][0],p[3][1]+z),(x,y+z)],fill=left)
+        d.polygon([p[3],p[2],(p[2][0],p[2][1]+z),(p[3][0],p[3][1]+z)],fill=right)
+        d.polygon(p,fill=top)
+    d.text((72,64),"THETECHNOZ SOLUTIONS",font=font(27),fill=ink)
+    d.line((72,116,1008,116),fill=ink,width=2)
+    d.text((72,145),topic.upper()+"  /  TECHNICAL BRIEF",font=font(24),fill=accent)
+    size=76
+    while len(wrapped(d,hook,936,font(size)))>3 and size>42: size-=4
+    y=205
+    for line in wrapped(d,hook,936,font(size)):
+        d.text((72,y),line,font=font(size),fill=ink); y+=size+10
+    # Illustrated central scene, separate from typography.
+    shadow=Image.new("RGBA",im.size); sd=ImageDraw.Draw(shadow)
+    sd.ellipse((165,780,940,1050),fill=(0,0,0,65))
+    im=Image.alpha_composite(im.convert("RGBA"),shadow.filter(ImageFilter.GaussianBlur(30))).convert("RGB"); d=ImageDraw.Draw(im)
+    if topic=="AI":
+        cube(180,790,360,145,45,light,accent,ink)
+        for j in range(4):
+            cube(315,745-j*65,225,88,40,light,accent,ink)
+        for j in range(5):
+            x=260+j*135
+            d.line((x,875,x,925,x+45,950),fill=accent,width=5)
+            d.ellipse((x+36,941,x+54,959),fill=accent)
+        d.text((75,1010),"COMPUTE  /  MEMORY  /  DECISION",font=font(23),fill=ink)
+    else:
+        cube(140,805,400,150,35,light,accent,ink)
+        for x,y0,z in [(220,760,110),(390,695,175),(560,765,130),(460,855,90)]:
+            cube(x,y0,110,48,z,light,accent,ink)
+            d.line((x+110,y0+48,x+110,y0+48+z),fill=bg,width=5)
+        d.text((75,1010),"PRODUCT  /  DEMAND  /  MARGIN",font=font(23),fill=ink)
+    y=1080
+    for line in wrapped(d,subtitle,936,font(37,False)):
+        d.text((72,y),line,font=font(37,False),fill=ink); y+=48
+    if y>1240: raise ValueError("Subtitle exceeds safe layout")
+    d.line((72,1250,1008,1250),fill=ink,width=2)
+    d.text((72,1275),"WHERE AI MEETS BUSINESS",font=font(24),fill=ink)
     path.parent.mkdir(parents=True,exist_ok=True)
     im.save(path,optimize=True)
 
